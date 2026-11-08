@@ -1,266 +1,423 @@
 /*
- * Copyright (C) 2020 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * SPDX-FileCopyrightText: 2020 The Android Open Source Project
+ * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-License-Identifier: Apache-2.0
  */
 
-#define LOG_TAG "GnssAidl"
-
 #include "Gnss.h"
-#include <inttypes.h>
-#include <log/log.h>
-#include <utils/Timers.h>
-#include "DeviceFileReader.h"
-#include "FixLocationParser.h"
+
+#include <android-base/chrono_utils.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <limits>
+#include <string>
+#include <utility>
+
 #include "GnssConfiguration.h"
-#include "Utils.h"
+#include "GnssProtocol.h"
 
 namespace aidl::android::hardware::gnss {
-using ::android::hardware::gnss::common::Utils;
 
+using ::android::base::boot_clock;
 using ndk::ScopedAStatus;
-using GnssSvInfo = IGnssCallback::GnssSvInfo;
+using protocol::Message;
+using protocol::readConfigInt;
+using protocol::Reader;
+using protocol::readGpsdVersion;
+using protocol::Writer;
 
-constexpr int TTFF_MILLIS = 2200;
+namespace {
 
-std::shared_ptr<IGnssCallback> Gnss::sGnssCallback = nullptr;
+constexpr size_t kShortLocationReportSize = 66;
 
-Gnss::Gnss() : mMinIntervalMs(1000), mFirstFixReceived(false) {}
+constexpr int64_t kL1FrequencyHz = 1575420000;
+constexpr int64_t kL5FrequencyHz = 1176450000;
+constexpr int64_t kGlonassG1FrequencyHz = 1602000000;
+constexpr int64_t kBeidouB1FrequencyHz = 1561098000;
+
+int64_t toCarrierFrequencyHz(float frequency) {
+    if (std::isnan(frequency)) {
+        return 0;
+    }
+
+    if (frequency >= 0x1p63f) {
+        return std::numeric_limits<int64_t>::max();
+    }
+
+    if (frequency < -0x1p63f) {
+        return std::numeric_limits<int64_t>::min();
+    }
+
+    return static_cast<int64_t>(frequency);
+}
+
+}  // namespace
+
+Gnss::Gnss() {
+    mBackend.setHandler(Message::LOCATION, [this](const auto& payload) { onLocation(payload); });
+    mBackend.setHandler(Message::SV_STATUS, [this](const auto& payload) { onSvStatus(payload); });
+    mBackend.setHandler(Message::NMEA, [this](const auto& payload) { onNmea(payload); });
+
+    mBackend.setHandler(Message::REQUEST_TIME, [this](const auto&) {
+        mBackend.postCallback([this] {
+            if (auto callback = getCallback()) {
+                callback->gnssRequestTimeCb();
+            }
+        });
+    });
+    mBackend.setHandler(Message::REQUEST_LOCATION, [this](const auto& payload) {
+        if (payload.empty()) {
+            return;
+        }
+
+        mBackend.postCallback([this, forDbh = payload[0] != 0] {
+            if (auto callback = getCallback()) {
+                callback->gnssRequestLocationCb(!forDbh, forDbh);
+            }
+        });
+    });
+
+    mBackend.setHandler(Message::GET_VERSION, [this](const auto&) {
+        const auto gpsdVersion = readGpsdVersion();
+        std::vector<uint8_t> version(256);
+        std::copy(gpsdVersion.begin(), gpsdVersion.end(), version.begin());
+        mBackend.send(Message::VERSION, version);
+    });
+
+    mBackend.setReadyHandler([this] { onGpsdReady(); });
+    mBackend.start();
+    mBackend.send(Message::SET_CALLBACK, {1});
+}
+
+Gnss::~Gnss() {
+    close();
+}
+
+void Gnss::onGpsdReady() {
+    std::lock_guard lock(mMutex);
+    mLastNmeaTime = 0;
+
+    if (!mHasBeenReady) {
+        mHasBeenReady = true;
+        return;
+    }
+
+    mBackend.send(Message::SET_CALLBACK, {static_cast<uint8_t>(mCallback != nullptr)});
+    if (mPositionModeSet) {
+        sendPositionMode();
+    }
+    if (mIsActive) {
+        mBackend.send(Message::START, protocol::makeStartRequest());
+    }
+}
+
+std::shared_ptr<IGnssCallback> Gnss::getCallback() const {
+    std::lock_guard lock(mMutex);
+    return mCallback;
+}
 
 ScopedAStatus Gnss::setCallback(const std::shared_ptr<IGnssCallback>& callback) {
-    ALOGD("setCallback");
-    if (callback == nullptr) {
-        ALOGE("%s: Null callback ignored", __func__);
-        return ScopedAStatus::fromExceptionCode(STATUS_INVALID_OPERATION);
+    if (!callback) {
+        return ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
     }
+
     {
-        std::unique_lock<std::mutex> lock(mMutex);
-        sGnssCallback = callback;
+        std::lock_guard lock(mMutex);
+        mCallback = callback;
     }
 
-    int capabilities = IGnssCallback::CAPABILITY_SCHEDULING;
-    auto status = callback->gnssSetCapabilitiesCb(capabilities);
-    if (!status.isOk()) {
-        ALOGE("%s: Unable to invoke callback.gnssSetCapabilitiesCb", __func__);
+    callback->gnssSetCapabilitiesCb(static_cast<int>(IGnssCallback::CAPABILITY_SCHEDULING) |
+                                    IGnssCallback::CAPABILITY_ON_DEMAND_TIME);
+
+    IGnssCallback::GnssSystemInfo info;
+    static const int yearOfHw = readConfigInt("GlueLayer_YearOfHW", 0);
+    info.yearOfHw = yearOfHw;
+    info.name = "S.LSI";
+    if (const auto version = readGpsdVersion(); !version.empty()) {
+        info.name += "," + version;
     }
 
-    IGnssCallback::GnssSystemInfo systemInfo = {
-            .yearOfHw = 2022,
-            .name = "Google, Cuttlefish, AIDL v3",
+    struct Signal {
+        int mask;
+        GnssConstellationType constellation;
+        double frequency;
+        const char* code;
     };
-    status = callback->gnssSetSystemInfoCb(systemInfo);
-    if (!status.isOk()) {
-        ALOGE("%s: Unable to invoke callback.gnssSetSystemInfoCb", __func__);
-    }
-    GnssSignalType signalType1 = {
-            .constellation = GnssConstellationType::GPS,
-            .carrierFrequencyHz = 1.57542e+09,
-            .codeType = GnssSignalType::CODE_TYPE_C,
+
+    const Signal signals[] = {
+            {1, GnssConstellationType::GPS, kL1FrequencyHz, "C"},
+            {0x80, GnssConstellationType::GPS, kL5FrequencyHz, "X"},
+            {0x10, GnssConstellationType::SBAS, kL1FrequencyHz, "C"},
+            {2, GnssConstellationType::GLONASS, kGlonassG1FrequencyHz, "C"},
+            {4, GnssConstellationType::GALILEO, kL1FrequencyHz, "C"},
+            {0x100, GnssConstellationType::GALILEO, kL5FrequencyHz, "X"},
+            {8, GnssConstellationType::BEIDOU, kBeidouB1FrequencyHz, "I"},
+            {0x20, GnssConstellationType::QZSS, kL1FrequencyHz, "C"},
+            {0x40, GnssConstellationType::IRNSS, kL5FrequencyHz, "X"},
     };
-    GnssSignalType signalType2 = {
-            .constellation = GnssConstellationType::GLONASS,
-            .carrierFrequencyHz = 1.5980625e+09,
-            .codeType = GnssSignalType::CODE_TYPE_C,
-    };
-    status = callback->gnssSetSignalTypeCapabilitiesCb(
-            std::vector<GnssSignalType>({signalType1, signalType2}));
-    if (!status.isOk()) {
-        ALOGE("%s: Unable to invoke callback.gnssSetSignalTypeCapabilitiesCb", __func__);
-    }
 
-    // In case when the setCallback() and close() calls are not balanced
-    mIsInitialized = false;
-    mIsActive = false;
-    mThreadBlocker.notify();
-    if (mThread.joinable()) {
-        mThread.join();
-    }
-
-    mIsInitialized = true;
-    mThreadBlocker.reset();
-    mThread = std::thread([this]() {
-        while (mIsInitialized) {
-            if (mIsActive) {
-                if (mReportedLocationCount == 0) {
-                    this->reportSvStatus();
-                    if (!mFirstFixReceived) {
-                        // Simulate the code start TTFF
-                        std::this_thread::sleep_for(std::chrono::milliseconds(TTFF_MILLIS));
-                        mFirstFixReceived = true;
-                    }
-                }
-                this->reportSvStatus();
-                this->reportNmea();
-
-                auto currentLocation = getLocationFromHW();
-
-                if (currentLocation != nullptr) {
-                    this->reportLocation(*currentLocation);
-                } else {
-                    const auto location = Utils::getMockLocation();
-                    this->reportLocation(location);
-                }
-                mReportedLocationCount += 1;
-                mThreadBlocker.wait_for(std::chrono::milliseconds(mMinIntervalMs));
-            } else {
-                // Wait indefinitely until start() or close() is called
-                mThreadBlocker.wait();
-            }
+    std::vector<GnssSignalType> types;
+    static const uint16_t constraint =
+            readConfigInt("Chip_Configuration_GNSSConstConstraintDef", 0x3f);
+    for (const auto& signal : signals) {
+        if (constraint & signal.mask) {
+            GnssSignalType type;
+            type.constellation = signal.constellation;
+            type.carrierFrequencyHz = signal.frequency;
+            type.codeType = signal.code;
+            types.push_back(type);
         }
-    });
+    }
+
+    callback->gnssSetSignalTypeCapabilitiesCb(types);
+    callback->gnssSetSystemInfoCb(info);
+
+    mBackend.send(Message::SET_CALLBACK, {1});
 
     return ScopedAStatus::ok();
 }
 
-std::unique_ptr<GnssLocation> Gnss::getLocationFromHW() {
-    if (!::android::hardware::gnss::common::ReplayUtils::hasFixedLocationDeviceFile()) {
-        return nullptr;
+void Gnss::onLocation(const std::vector<uint8_t>& payload) {
+    Reader reader(payload);
+    reader.skip(sizeof(uint16_t));
+
+    GnssLocation location;
+    location.latitudeDegrees = reader.f64();
+    location.longitudeDegrees = reader.f64();
+    location.altitudeMeters = reader.f64();
+    location.speedMetersPerSec = reader.f32();
+    location.bearingDegrees = reader.f32();
+    location.horizontalAccuracyMeters = reader.f32();
+
+    const uint64_t low = reader.u32();
+    const uint64_t high = reader.u32();
+    location.timestampMillis = low | (high << 32);
+    reader.skip(2 * sizeof(uint32_t));
+    if (payload.size() != kShortLocationReportSize) {
+        reader.skip(sizeof(uint16_t) + sizeof(uint32_t));
     }
-    std::string inputStr =
-            ::android::hardware::gnss::common::DeviceFileReader::Instance().getLocationData();
-    return ::android::hardware::gnss::common::FixLocationParser::getLocationFromInputStr(inputStr);
+    location.verticalAccuracyMeters = reader.f32();
+    location.speedAccuracyMetersPerSecond = reader.f32();
+    location.bearingAccuracyDegrees = reader.f32();
+
+    if (!reader.ok()) {
+        return;
+    }
+
+    location.gnssLocationFlags =
+            static_cast<int>(GnssLocation::HAS_LAT_LONG) | GnssLocation::HAS_ALTITUDE |
+            GnssLocation::HAS_SPEED | GnssLocation::HAS_HORIZONTAL_ACCURACY |
+            GnssLocation::HAS_VERTICAL_ACCURACY | GnssLocation::HAS_SPEED_ACCURACY;
+    if (location.speedMetersPerSec != 0) {
+        location.gnssLocationFlags |=
+                static_cast<int>(GnssLocation::HAS_BEARING) | GnssLocation::HAS_BEARING_ACCURACY;
+    }
+
+    location.elapsedRealtime.flags = static_cast<int>(ElapsedRealtime::HAS_TIMESTAMP_NS) |
+                                     ElapsedRealtime::HAS_TIME_UNCERTAINTY_NS;
+    location.elapsedRealtime.timestampNs = boot_clock::now().time_since_epoch().count();
+    location.elapsedRealtime.timeUncertaintyNs = 1000;
+
+    {
+        std::lock_guard lock(mMutex);
+        if (!mIsActive) {
+            return;
+        }
+    }
+
+    mBackend.postCallback([this, location] {
+        if (auto callback = getCallback()) {
+            callback->gnssLocationCb(location);
+        }
+    });
+}
+
+void Gnss::onSvStatus(const std::vector<uint8_t>& payload) {
+    Reader reader(payload);
+    const uint8_t type = reader.u8();
+    if (type != 10 && type != 11) {
+        return;
+    }
+
+    reader.skip(3 + 8 * sizeof(float));
+    const auto count = reader.u8();
+    if (count > 64) {
+        return;
+    }
+
+    std::vector<IGnssCallback::GnssSvInfo> satellites;
+    satellites.reserve(count);
+    static const auto pathLossDb = readConfigInt("RfPathLossDb_Ap", 5);
+    constexpr auto kHasCarrierFrequency =
+            static_cast<int>(IGnssCallback::GnssSvFlags::HAS_CARRIER_FREQUENCY);
+
+    for (int i = 0; i < count; ++i) {
+        IGnssCallback::GnssSvInfo satellite;
+        satellite.svid = reader.u8();
+        const auto constellation = reader.u8();
+        satellite.constellation = constellation < 8
+                                          ? static_cast<GnssConstellationType>(constellation)
+                                          : GnssConstellationType::UNKNOWN;
+        reader.skip(1);
+        satellite.svFlag = reader.u8();
+        reader.skip(1);
+
+        const float cn0 = reader.f32();
+        satellite.cN0Dbhz = std::min(63.0f, cn0 + pathLossDb);
+        satellite.basebandCN0DbHz = std::min(63.0f, cn0);
+        satellite.elevationDegrees = reader.f32();
+        satellite.azimuthDegrees = reader.f32();
+
+        const float frequency = reader.f32();
+        reader.skip(sizeof(double));
+        satellite.carrierFrequencyHz = toCarrierFrequencyHz(frequency);
+        if (!(satellite.svFlag & kHasCarrierFrequency)) {
+            switch (satellite.constellation) {
+                case GnssConstellationType::GPS:
+                case GnssConstellationType::SBAS:
+                case GnssConstellationType::QZSS:
+                case GnssConstellationType::GALILEO:
+                    satellite.carrierFrequencyHz = kL1FrequencyHz;
+                    break;
+                case GnssConstellationType::GLONASS:
+                    satellite.carrierFrequencyHz = kGlonassG1FrequencyHz;
+                    break;
+                case GnssConstellationType::BEIDOU:
+                    satellite.carrierFrequencyHz = kBeidouB1FrequencyHz;
+                    break;
+                case GnssConstellationType::IRNSS:
+                    satellite.carrierFrequencyHz = kL5FrequencyHz;
+                    break;
+                default:
+                    break;
+            }
+            if (satellite.constellation != GnssConstellationType::UNKNOWN) {
+                satellite.svFlag |= kHasCarrierFrequency;
+            }
+        }
+
+        if (cn0 > 0) {
+            satellites.push_back(satellite);
+        }
+    }
+
+    if (!reader.ok()) {
+        return;
+    }
+
+    mBackend.postCallback([this, satellites = std::move(satellites)] {
+        std::shared_ptr<IGnssCallback> callback;
+        {
+            std::lock_guard lock(mMutex);
+            if (mIsSvStatusActive) {
+                callback = mCallback;
+            }
+        }
+        if (callback) {
+            callback->gnssSvStatusCb(satellites);
+        }
+    });
+}
+
+void Gnss::onNmea(const std::vector<uint8_t>& payload) {
+    Reader reader(payload);
+    const uint32_t time = reader.u32();
+    const uint64_t low = reader.u32();
+    const uint64_t high = reader.u32();
+    const size_t length = reader.u8();
+    auto nmea = reader.string(256);
+
+    if (!reader.ok()) {
+        return;
+    }
+    if (nmea.size() > length) {
+        nmea.resize(length);
+    }
+
+    {
+        std::lock_guard lock(mMutex);
+        if (!mIsNmeaActive) {
+            return;
+        }
+        if (time + 3 < mLastNmeaTime) {
+            return;
+        }
+        mLastNmeaTime = time;
+    }
+
+    mBackend.postCallback([this, timestamp = low | (high << 32), nmea = std::move(nmea)] {
+        if (auto callback = getCallback()) {
+            callback->gnssNmeaCb(timestamp, nmea);
+        }
+    });
 }
 
 ScopedAStatus Gnss::start() {
-    ALOGD("start");
-    if (mIsActive) {
-        ALOGW("Gnss has started. Restarting...");
-        stop();
+    {
+        std::lock_guard lock(mMutex);
+        mIsActive = true;
+        mBackend.send(Message::START, protocol::makeStartRequest());
     }
-    mIsActive = true;
-    this->reportGnssStatusValue(IGnssCallback::GnssStatusValue::SESSION_BEGIN);
-    mThreadBlocker.notify();
+
+    if (auto callback = getCallback()) {
+        callback->gnssStatusCb(IGnssCallback::GnssStatusValue::ENGINE_ON);
+        callback->gnssStatusCb(IGnssCallback::GnssStatusValue::SESSION_BEGIN);
+    }
+
     return ScopedAStatus::ok();
 }
 
 ScopedAStatus Gnss::stop() {
-    ALOGD("stop");
-    mIsActive = false;
-    this->reportGnssStatusValue(IGnssCallback::GnssStatusValue::SESSION_END);
+    {
+        std::lock_guard lock(mMutex);
+        if (!mIsActive) {
+            return ScopedAStatus::ok();
+        }
+        mIsActive = false;
+        mBackend.send(Message::STOP, {0});
+    }
 
-    int reportedLocationCount = mReportedLocationCount;
-    ALOGD("reportedLocationCount: %d", reportedLocationCount);
-    mReportedLocationCount = 0;
-    mThreadBlocker.notify();
+    if (auto callback = getCallback()) {
+        callback->gnssStatusCb(IGnssCallback::GnssStatusValue::SESSION_END);
+        callback->gnssStatusCb(IGnssCallback::GnssStatusValue::ENGINE_OFF);
+    }
+
     return ScopedAStatus::ok();
 }
 
 ScopedAStatus Gnss::close() {
-    ALOGD("close");
-    {
-        std::unique_lock<std::mutex> lock(mMutex);
-        sGnssCallback = nullptr;
-    }
-    mIsInitialized = false;
-    mThreadBlocker.notify();
-    if (mThread.joinable()) {
-        mThread.join();
-    }
+    stop();
+
+    std::lock_guard lock(mMutex);
+    mCallback = nullptr;
+    mIsSvStatusActive = false;
+    mIsNmeaActive = false;
+    mBackend.send(Message::CLOSE, {0});
     return ScopedAStatus::ok();
 }
 
-void Gnss::reportLocation(const GnssLocation& location) {
-    std::shared_ptr<IGnssCallback> callback;
-    {
-        std::unique_lock<std::mutex> lock(mMutex);
-        if (sGnssCallback == nullptr) {
-            ALOGE("%s: GnssCallback is null.", __func__);
-            return;
-        }
-        callback = sGnssCallback;
-    }
-    auto status = callback->gnssLocationCb(location);
-    if (!status.isOk()) {
-        ALOGE("%s: Unable to invoke gnssLocationCb", __func__);
-    }
-    return;
-}
-
-void Gnss::reportSvStatus() const {
-    if (mIsSvStatusActive) {
-        reportSvStatus(Utils::getMockSvInfoList());
-    }
-}
-
-void Gnss::reportSvStatus(const std::vector<GnssSvInfo>& svInfoList) const {
-    std::shared_ptr<IGnssCallback> callback;
-    {
-        std::unique_lock<std::mutex> lock(mMutex);
-        if (sGnssCallback == nullptr) {
-            ALOGE("%s: GnssCallback is null.", __func__);
-            return;
-        }
-        callback = sGnssCallback;
-    }
-    auto status = callback->gnssSvStatusCb(svInfoList);
-    if (!status.isOk()) {
-        ALOGE("%s: Unable to invoke callback", __func__);
-    }
-}
-
-void Gnss::reportGnssStatusValue(const IGnssCallback::GnssStatusValue gnssStatusValue) const {
-    std::shared_ptr<IGnssCallback> callback;
-    {
-        std::unique_lock<std::mutex> lock(mMutex);
-        if (sGnssCallback == nullptr) {
-            ALOGE("%s: GnssCallback is null.", __func__);
-            return;
-        }
-        callback = sGnssCallback;
-    }
-    auto status = callback->gnssStatusCb(gnssStatusValue);
-    if (!status.isOk()) {
-        ALOGE("%s: Unable to invoke gnssStatusCb", __func__);
-    }
-}
-
-void Gnss::reportNmea() const {
-    if (mIsNmeaActive) {
-        std::shared_ptr<IGnssCallback> callback;
-        {
-            std::unique_lock<std::mutex> lock(mMutex);
-            if (sGnssCallback == nullptr) {
-                ALOGE("%s: GnssCallback is null.", __func__);
-                return;
-            }
-            callback = sGnssCallback;
-        }
-        nsecs_t now = systemTime(SYSTEM_TIME_MONOTONIC);
-        auto status = callback->gnssNmeaCb(now, "$TEST,0,1,2,3,4,5");
-        if (!status.isOk()) {
-            ALOGE("%s: Unable to invoke callback", __func__);
-        }
-    }
-}
-
 ScopedAStatus Gnss::startSvStatus() {
-    ALOGD("startSvStatus");
+    std::lock_guard lock(mMutex);
     mIsSvStatusActive = true;
     return ScopedAStatus::ok();
 }
 
 ScopedAStatus Gnss::stopSvStatus() {
-    ALOGD("stopSvStatus");
+    std::lock_guard lock(mMutex);
     mIsSvStatusActive = false;
     return ScopedAStatus::ok();
 }
+
 ScopedAStatus Gnss::startNmea() {
-    ALOGD("startNmea");
+    std::lock_guard lock(mMutex);
     mIsNmeaActive = true;
     return ScopedAStatus::ok();
 }
+
 ScopedAStatus Gnss::stopNmea() {
-    ALOGD("stopNmea");
+    std::lock_guard lock(mMutex);
     mIsNmeaActive = false;
     return ScopedAStatus::ok();
 }
@@ -271,8 +428,15 @@ ScopedAStatus Gnss::getExtensionAGnss(std::shared_ptr<IAGnss>* iAGnss) {
 }
 
 ScopedAStatus Gnss::injectTime(int64_t timeMs, int64_t timeReferenceMs, int uncertaintyMs) {
-    ALOGD("injectTime. timeMs:%" PRId64 ", timeReferenceMs:%" PRId64 ", uncertaintyMs:%d", timeMs,
-          timeReferenceMs, uncertaintyMs);
+    Writer request;
+    request.u32(static_cast<uint64_t>(timeMs) >> 32);
+    request.u32(timeMs);
+    request.u32(static_cast<uint64_t>(timeReferenceMs) >> 32);
+    request.u32(timeReferenceMs);
+    request.u32(uncertaintyMs);
+
+    mBackend.send(Message::INJECT_TIME, request.data());
+
     return ScopedAStatus::ok();
 }
 
@@ -282,33 +446,61 @@ ScopedAStatus Gnss::getExtensionAGnssRil(std::shared_ptr<IAGnssRil>* iAGnssRil) 
 }
 
 ScopedAStatus Gnss::injectLocation(const GnssLocation& location) {
-    ALOGD("injectLocation. lat:%lf, lng:%lf, acc:%f", location.latitudeDegrees,
-          location.longitudeDegrees, location.horizontalAccuracyMeters);
+    if (!(location.gnssLocationFlags & GnssLocation::HAS_LAT_LONG)) {
+        return ScopedAStatus::ok();
+    }
+
+    std::lock_guard lock(mMutex);
+    const int64_t seconds =
+            std::chrono::duration_cast<std::chrono::seconds>(boot_clock::now().time_since_epoch())
+                    .count();
+    static const uint32_t interval = readConfigInt("loc_injection_interval", 1);
+    const uint32_t earliest = mLastInjectionSeconds + interval;
+    if (seconds < earliest) {
+        return ScopedAStatus::ok();
+    }
+
+    Writer request;
+    request.f64(location.latitudeDegrees);
+    request.f64(location.longitudeDegrees);
+    request.f32(location.gnssLocationFlags & GnssLocation::HAS_HORIZONTAL_ACCURACY
+                        ? location.horizontalAccuracyMeters
+                        : 150000);
+
+    mBackend.send(Message::INJECT_LOCATION, request.data());
+    mLastInjectionSeconds = seconds;
     return ScopedAStatus::ok();
 }
 
 ScopedAStatus Gnss::injectBestLocation(const GnssLocation& location) {
-    ALOGD("injectBestLocation. lat:%lf, lng:%lf, acc:%f", location.latitudeDegrees,
-          location.longitudeDegrees, location.horizontalAccuracyMeters);
-    return ScopedAStatus::ok();
+    return injectLocation(location);
 }
 
 ScopedAStatus Gnss::deleteAidingData(GnssAidingData aidingDataFlags) {
-    ALOGD("deleteAidingData. flags:%d", (int)aidingDataFlags);
-    mFirstFixReceived = false;
+    Writer request;
+    std::lock_guard lock(mMutex);
+    request.u16(static_cast<uint16_t>(aidingDataFlags));
+    mBackend.send(Message::DELETE_AIDING_DATA, request.data());
     return ScopedAStatus::ok();
 }
 
+void Gnss::sendPositionMode() {
+    Writer request;
+    request.u32(static_cast<uint32_t>(mPositionMode.mode));
+    request.u32(static_cast<uint32_t>(mPositionMode.recurrence));
+    request.u32(mPositionMode.minIntervalMs);
+    request.u32(mPositionMode.preferredAccuracyMeters);
+    request.u32(mPositionMode.preferredTimeMs);
+    request.u8(mPositionMode.lowPowerMode);
+
+    mBackend.send(Message::SET_POSITION_MODE, request.data());
+}
+
 ScopedAStatus Gnss::setPositionMode(const PositionModeOptions& options) {
-    ALOGD("setPositionMode. minIntervalMs:%d, lowPowerMode:%d", options.minIntervalMs,
-          (int)options.lowPowerMode);
-    if (std::max(1000, options.minIntervalMs) != mMinIntervalMs) {
-        mMinIntervalMs = std::max(1000, options.minIntervalMs);
-        if (mIsActive) {
-            stop();
-            start();
-        }
-    }
+    std::lock_guard lock(mMutex);
+    mPositionMode = options;
+    mPositionModeSet = true;
+    sendPositionMode();
     return ScopedAStatus::ok();
 }
 
@@ -319,7 +511,7 @@ ScopedAStatus Gnss::getExtensionPsds(std::shared_ptr<IGnssPsds>* iGnssPsds) {
 
 ScopedAStatus Gnss::getExtensionGnssConfiguration(
         std::shared_ptr<IGnssConfiguration>* iGnssConfiguration) {
-    ALOGD("getExtensionGnssConfiguration");
+    std::lock_guard lock(mMutex);
     if (mGnssConfiguration == nullptr) {
         mGnssConfiguration = SharedRefBase::make<GnssConfiguration>();
     }
