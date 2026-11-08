@@ -20,20 +20,9 @@
 #include <inttypes.h>
 #include <log/log.h>
 #include <utils/Timers.h>
-#include "AGnss.h"
-#include "AGnssRil.h"
 #include "DeviceFileReader.h"
 #include "FixLocationParser.h"
-#include "GnssAntennaInfo.h"
-#include "GnssAssistanceInterface.h"
-#include "GnssBatching.h"
 #include "GnssConfiguration.h"
-#include "GnssDebug.h"
-#include "GnssGeofence.h"
-#include "GnssNavigationMessageInterface.h"
-#include "GnssPsds.h"
-#include "GnssVisibilityControl.h"
-#include "MeasurementCorrectionsInterface.h"
 #include "Utils.h"
 
 namespace aidl::android::hardware::gnss {
@@ -59,13 +48,7 @@ ScopedAStatus Gnss::setCallback(const std::shared_ptr<IGnssCallback>& callback) 
         sGnssCallback = callback;
     }
 
-    int capabilities =
-            (int)(IGnssCallback::CAPABILITY_MEASUREMENTS | IGnssCallback::CAPABILITY_SCHEDULING |
-                  IGnssCallback::CAPABILITY_SATELLITE_BLOCKLIST |
-                  IGnssCallback::CAPABILITY_SATELLITE_PVT |
-                  IGnssCallback::CAPABILITY_CORRELATION_VECTOR |
-                  IGnssCallback::CAPABILITY_ANTENNA_INFO |
-                  IGnssCallback::CAPABILITY_ACCUMULATED_DELTA_RANGE);
+    int capabilities = IGnssCallback::CAPABILITY_SCHEDULING;
     auto status = callback->gnssSetCapabilitiesCb(capabilities);
     if (!status.isOk()) {
         ALOGE("%s: Unable to invoke callback.gnssSetCapabilitiesCb", __func__);
@@ -109,22 +92,18 @@ ScopedAStatus Gnss::setCallback(const std::shared_ptr<IGnssCallback>& callback) 
         while (mIsInitialized) {
             if (mIsActive) {
                 if (mReportedLocationCount == 0) {
-                    if (!mGnssMeasurementEnabled || mMinIntervalMs <= mGnssMeasurementIntervalMs) {
-                        this->reportSvStatus();
-                    }
+                    this->reportSvStatus();
                     if (!mFirstFixReceived) {
                         // Simulate the code start TTFF
                         std::this_thread::sleep_for(std::chrono::milliseconds(TTFF_MILLIS));
                         mFirstFixReceived = true;
                     }
                 }
-                if (!mGnssMeasurementEnabled || mMinIntervalMs <= mGnssMeasurementIntervalMs) {
-                    this->reportSvStatus();
-                }
+                this->reportSvStatus();
                 this->reportNmea();
 
                 auto currentLocation = getLocationFromHW();
-                mGnssPowerIndication->notePowerConsumption();
+
                 if (currentLocation != nullptr) {
                     this->reportLocation(*currentLocation);
                 } else {
@@ -159,8 +138,6 @@ ScopedAStatus Gnss::start() {
         stop();
     }
     mIsActive = true;
-    // notify measurement engine to update measurement interval
-    mGnssMeasurementInterface->setLocationEnabled(true);
     this->reportGnssStatusValue(IGnssCallback::GnssStatusValue::SESSION_BEGIN);
     mThreadBlocker.notify();
     return ScopedAStatus::ok();
@@ -169,7 +146,6 @@ ScopedAStatus Gnss::start() {
 ScopedAStatus Gnss::stop() {
     ALOGD("stop");
     mIsActive = false;
-    mGnssMeasurementInterface->setLocationEnabled(false);
     this->reportGnssStatusValue(IGnssCallback::GnssStatusValue::SESSION_END);
 
     int reportedLocationCount = mReportedLocationCount;
@@ -203,7 +179,6 @@ void Gnss::reportLocation(const GnssLocation& location) {
         }
         callback = sGnssCallback;
     }
-    mLastLocation = std::make_shared<GnssLocation>(location);
     auto status = callback->gnssLocationCb(location);
     if (!status.isOk()) {
         ALOGE("%s: Unable to invoke gnssLocationCb", __func__);
@@ -213,8 +188,7 @@ void Gnss::reportLocation(const GnssLocation& location) {
 
 void Gnss::reportSvStatus() const {
     if (mIsSvStatusActive) {
-        auto svStatus = filterBlocklistedSatellites(Utils::getMockSvInfoList());
-        reportSvStatus(svStatus);
+        reportSvStatus(Utils::getMockSvInfoList());
     }
 }
 
@@ -232,16 +206,6 @@ void Gnss::reportSvStatus(const std::vector<GnssSvInfo>& svInfoList) const {
     if (!status.isOk()) {
         ALOGE("%s: Unable to invoke callback", __func__);
     }
-}
-
-std::vector<GnssSvInfo> Gnss::filterBlocklistedSatellites(
-        std::vector<GnssSvInfo> gnssSvInfoList) const {
-    for (uint32_t i = 0; i < gnssSvInfoList.size(); i++) {
-        if (mGnssConfiguration->isBlocklisted(gnssSvInfoList[i])) {
-            gnssSvInfoList[i].svFlag &= ~(uint32_t)IGnssCallback::GnssSvFlags::USED_IN_FIX;
-        }
-    }
-    return gnssSvInfoList;
 }
 
 void Gnss::reportGnssStatusValue(const IGnssCallback::GnssStatusValue gnssStatusValue) const {
@@ -302,9 +266,8 @@ ScopedAStatus Gnss::stopNmea() {
 }
 
 ScopedAStatus Gnss::getExtensionAGnss(std::shared_ptr<IAGnss>* iAGnss) {
-    ALOGD("Gnss::getExtensionAGnss");
-    *iAGnss = SharedRefBase::make<AGnss>();
-    return ndk::ScopedAStatus::ok();
+    *iAGnss = nullptr;
+    return ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
 }
 
 ScopedAStatus Gnss::injectTime(int64_t timeMs, int64_t timeReferenceMs, int uncertaintyMs) {
@@ -314,9 +277,8 @@ ScopedAStatus Gnss::injectTime(int64_t timeMs, int64_t timeReferenceMs, int unce
 }
 
 ScopedAStatus Gnss::getExtensionAGnssRil(std::shared_ptr<IAGnssRil>* iAGnssRil) {
-    ALOGD("Gnss::getExtensionAGnssRil");
-    *iAGnssRil = SharedRefBase::make<AGnssRil>();
-    return ndk::ScopedAStatus::ok();
+    *iAGnssRil = nullptr;
+    return ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
 }
 
 ScopedAStatus Gnss::injectLocation(const GnssLocation& location) {
@@ -342,7 +304,6 @@ ScopedAStatus Gnss::setPositionMode(const PositionModeOptions& options) {
           (int)options.lowPowerMode);
     if (std::max(1000, options.minIntervalMs) != mMinIntervalMs) {
         mMinIntervalMs = std::max(1000, options.minIntervalMs);
-        mGnssMeasurementInterface->setLocationInterval(mMinIntervalMs);
         if (mIsActive) {
             stop();
             start();
@@ -352,9 +313,8 @@ ScopedAStatus Gnss::setPositionMode(const PositionModeOptions& options) {
 }
 
 ScopedAStatus Gnss::getExtensionPsds(std::shared_ptr<IGnssPsds>* iGnssPsds) {
-    ALOGD("getExtensionPsds");
-    *iGnssPsds = SharedRefBase::make<GnssPsds>();
-    return ScopedAStatus::ok();
+    *iGnssPsds = nullptr;
+    return ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
 }
 
 ScopedAStatus Gnss::getExtensionGnssConfiguration(
@@ -369,98 +329,60 @@ ScopedAStatus Gnss::getExtensionGnssConfiguration(
 
 ScopedAStatus Gnss::getExtensionGnssPowerIndication(
         std::shared_ptr<IGnssPowerIndication>* iGnssPowerIndication) {
-    ALOGD("getExtensionGnssPowerIndication");
-    if (mGnssPowerIndication == nullptr) {
-        mGnssPowerIndication = SharedRefBase::make<GnssPowerIndication>();
-    }
-
-    *iGnssPowerIndication = mGnssPowerIndication;
-    return ScopedAStatus::ok();
+    *iGnssPowerIndication = nullptr;
+    return ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
 }
 
 ScopedAStatus Gnss::getExtensionGnssMeasurement(
         std::shared_ptr<IGnssMeasurementInterface>* iGnssMeasurement) {
-    ALOGD("getExtensionGnssMeasurement");
-    if (mGnssMeasurementInterface == nullptr) {
-        mGnssMeasurementInterface = SharedRefBase::make<GnssMeasurementInterface>();
-        mGnssMeasurementInterface->setGnssInterface(static_cast<std::shared_ptr<Gnss>>(this));
-    }
-    *iGnssMeasurement = mGnssMeasurementInterface;
-    return ScopedAStatus::ok();
+    *iGnssMeasurement = nullptr;
+    return ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
 }
 
 ScopedAStatus Gnss::getExtensionGnssBatching(std::shared_ptr<IGnssBatching>* iGnssBatching) {
-    ALOGD("getExtensionGnssBatching");
-
-    *iGnssBatching = SharedRefBase::make<GnssBatching>();
-    return ScopedAStatus::ok();
+    *iGnssBatching = nullptr;
+    return ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
 }
 
 ScopedAStatus Gnss::getExtensionGnssGeofence(std::shared_ptr<IGnssGeofence>* iGnssGeofence) {
-    ALOGD("getExtensionGnssGeofence");
-
-    *iGnssGeofence = SharedRefBase::make<GnssGeofence>();
-    return ScopedAStatus::ok();
+    *iGnssGeofence = nullptr;
+    return ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
 }
 
 ScopedAStatus Gnss::getExtensionGnssNavigationMessage(
         std::shared_ptr<IGnssNavigationMessageInterface>* iGnssNavigationMessage) {
-    ALOGD("getExtensionGnssNavigationMessage");
-
-    *iGnssNavigationMessage = SharedRefBase::make<GnssNavigationMessageInterface>();
-    return ScopedAStatus::ok();
+    *iGnssNavigationMessage = nullptr;
+    return ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
 }
 
 ndk::ScopedAStatus Gnss::getExtensionGnssDebug(std::shared_ptr<IGnssDebug>* iGnssDebug) {
-    ALOGD("Gnss::getExtensionGnssDebug");
-    *iGnssDebug = SharedRefBase::make<GnssDebug>();
-    return ndk::ScopedAStatus::ok();
+    *iGnssDebug = nullptr;
+    return ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
 }
 
 ndk::ScopedAStatus Gnss::getExtensionGnssVisibilityControl(
         std::shared_ptr<visibility_control::IGnssVisibilityControl>* iGnssVisibilityControl) {
-    ALOGD("Gnss::getExtensionGnssVisibilityControl");
-
-    *iGnssVisibilityControl = SharedRefBase::make<visibility_control::GnssVisibilityControl>();
-    return ndk::ScopedAStatus::ok();
+    *iGnssVisibilityControl = nullptr;
+    return ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
 }
 
 ndk::ScopedAStatus Gnss::getExtensionGnssAntennaInfo(
         std::shared_ptr<IGnssAntennaInfo>* iGnssAntennaInfo) {
-    ALOGD("Gnss::getExtensionGnssAntennaInfo");
-
-    *iGnssAntennaInfo = SharedRefBase::make<GnssAntennaInfo>();
-    return ndk::ScopedAStatus::ok();
+    *iGnssAntennaInfo = nullptr;
+    return ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
 }
 
 ndk::ScopedAStatus Gnss::getExtensionMeasurementCorrections(
         std::shared_ptr<measurement_corrections::IMeasurementCorrectionsInterface>*
                 iMeasurementCorrections) {
-    ALOGD("Gnss::getExtensionMeasurementCorrections");
-
-    *iMeasurementCorrections =
-            SharedRefBase::make<measurement_corrections::MeasurementCorrectionsInterface>();
-    return ndk::ScopedAStatus::ok();
+    *iMeasurementCorrections = nullptr;
+    return ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
 }
 
 ndk::ScopedAStatus Gnss::getExtensionGnssAssistanceInterface(
         std::shared_ptr<gnss_assistance::IGnssAssistanceInterface>* iGnssAssistanceInterface) {
-    ALOGD("Gnss::getExtensionGnssAssistanceInterface");
-
-    *iGnssAssistanceInterface = SharedRefBase::make<gnss_assistance::GnssAssistanceInterface>();
-    return ndk::ScopedAStatus::ok();
-}
-
-void Gnss::setGnssMeasurementEnabled(const bool enabled) {
-    mGnssMeasurementEnabled = enabled;
-}
-
-void Gnss::setGnssMeasurementInterval(const long intervalMs) {
-    mGnssMeasurementIntervalMs = intervalMs;
-}
-
-std::shared_ptr<GnssLocation> Gnss::getLastLocation() const {
-    return mLastLocation;
+    *iGnssAssistanceInterface = nullptr;
+    return ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
 }
 
 }  // namespace aidl::android::hardware::gnss

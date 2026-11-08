@@ -16,25 +16,11 @@
 
 #pragma once
 
-#include <aidl/android/hardware/gnss/BnAGnss.h>
-#include <aidl/android/hardware/gnss/BnAGnssRil.h>
 #include <aidl/android/hardware/gnss/BnGnss.h>
-#include <aidl/android/hardware/gnss/BnGnssAntennaInfo.h>
-#include <aidl/android/hardware/gnss/BnGnssBatching.h>
-#include <aidl/android/hardware/gnss/BnGnssConfiguration.h>
-#include <aidl/android/hardware/gnss/BnGnssDebug.h>
-#include <aidl/android/hardware/gnss/BnGnssMeasurementInterface.h>
-#include <aidl/android/hardware/gnss/BnGnssPowerIndication.h>
-#include <aidl/android/hardware/gnss/BnGnssPsds.h>
-#include <aidl/android/hardware/gnss/gnss_assistance/BnGnssAssistanceInterface.h>
-#include <aidl/android/hardware/gnss/measurement_corrections/BnMeasurementCorrectionsInterface.h>
-#include <aidl/android/hardware/gnss/visibility_control/BnGnssVisibilityControl.h>
 #include <atomic>
 #include <mutex>
 #include <thread>
 #include "GnssConfiguration.h"
-#include "GnssMeasurementInterface.h"
-#include "GnssPowerIndication.h"
 #include "Utils.h"
 
 namespace aidl::android::hardware::gnss {
@@ -89,34 +75,24 @@ class Gnss : public BnGnss {
                     iGnssAssistanceInterface) override;
 
     void reportSvStatus() const;
-    void setGnssMeasurementEnabled(const bool enabled);
-    void setGnssMeasurementInterval(const long intervalMs);
-    std::shared_ptr<GnssLocation> getLastLocation() const;
     std::shared_ptr<GnssConfiguration> mGnssConfiguration;
-    std::shared_ptr<GnssPowerIndication> mGnssPowerIndication;
-    std::shared_ptr<GnssMeasurementInterface> mGnssMeasurementInterface;
 
   private:
     void reportLocation(const GnssLocation&);
     void reportSvStatus(const std::vector<IGnssCallback::GnssSvInfo>& svInfoList) const;
     void reportGnssStatusValue(const IGnssCallback::GnssStatusValue gnssStatusValue) const;
     void reportNmea() const;
-    std::vector<IGnssCallback::GnssSvInfo> filterBlocklistedSatellites(
-            std::vector<IGnssCallback::GnssSvInfo> gnssSvInfoList) const;
     std::unique_ptr<GnssLocation> getLocationFromHW();
 
     static std::shared_ptr<IGnssCallback> sGnssCallback;
 
     std::atomic<long> mMinIntervalMs;
-    std::atomic<long> mGnssMeasurementIntervalMs;
     std::atomic<bool> mIsActive;
     std::atomic<bool> mIsInitialized;
     std::atomic<bool> mIsSvStatusActive;
     std::atomic<bool> mIsNmeaActive;
     std::atomic<bool> mFirstFixReceived;
-    std::atomic<bool> mGnssMeasurementEnabled;
     std::atomic<int> mReportedLocationCount;
-    std::shared_ptr<GnssLocation> mLastLocation;
     std::thread mThread;
     ::android::hardware::gnss::common::ThreadBlocker mThreadBlocker;
 
