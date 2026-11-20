@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!--
+         Optional override for the panel backlight sysfs brightness path.
+         Leave empty to select automatically based on ro.hardware (qcom vs Samsung LCD).
+    -->
+    <string name="config_backlightSysfsPath" translatable="false"></string>
+
+    <!--
+         Optional override for the panel backlight sysfs max_brightness path.
+         Leave empty to select automatically based on ro.hardware (qcom vs Samsung LCD).
+    -->
+    <string name="config_maxBacklightSysfsPath" translatable="false"></string>
+
+    <!--
+         Optional SurfaceView override name for LightSourceView's BLAST layer.
+         - "auto": no override on qcom (keeps "Dim Layer for UDFPS" in HWC device composition so
+           SDM keeps CONNECTOR_SET_FINGERPRINT_MASK=1), "UdfpsControllerOverlay" on non-qcom
+           (matches SurfaceFlinger's UDFPS_TOUCHED_LAYER_NAME for Exynos HWC).
+         - "": explicitly disable override (layer name stays SurfaceView[FP LightSource](BLAST)).
+         - any other non-empty string: explicit SurfaceView.setOverrideName() value.
+    -->
+    <string name="config_lightSourceSurfaceName" translatable="false">auto</string>
+
+    <!-- Optical dimming / luminance defaults -->
+    <item name="config_opticalMaxDimAlpha" format="float" type="dimen">0.93</item>
+    <item name="config_opticalDefaultUdfpsBrightness" format="float" type="dimen">319.0</item>
+    <item name="config_opticalDefaultTargetNits" format="float" type="dimen">525.0</item>
+    <item name="config_opticalFallbackGamma" format="float" type="dimen">1.85</item>
+    <integer name="config_opticalDefaultBrightness">127</integer>
+
+    <!-- HBM refresh rate lock parameters -->
+    <item name="config_hbmHighRefreshRateThreshold" format="float" type="dimen">90.0</item>
+    <item name="config_hbmHighRefreshRate" format="float" type="dimen">120.0</item>
+    <item name="config_hbmLowRefreshRate" format="float" type="dimen">60.0</item>
+    <integer name="config_hbmRefreshRateReleaseTimeoutMs">350</integer>
+
+    <!-- Temporary Night Light / Extra Dim suppression while optical HBM is active -->
+    <bool name="config_disableColorTransformsDuringHbm">true</bool>
+    <integer name="config_colorTransformRestoreSettleMs">50</integer>
+
+    <!-- Optical session & HBM timings (milliseconds) -->
+    <integer name="config_keyguardSessionStartDebounceMs">50</integer>
+    <integer name="config_touchDownDeliveryDelayMs">34</integer>
+    <integer name="config_touchDownDeliveryDelayTabletHwLsMs">66</integer>
+    <integer name="config_touchDownHbmFallbackMs">500</integer>
+    <integer name="config_hbmReadyFallbackMs">150</integer>
+    <integer name="config_hbmOffVerifyDelayMs">300</integer>
+    <integer name="config_screenOffHbmTimeoutMs">10000</integer>
+    <integer name="config_captureCompleteTouchUpTimeoutMs">1000</integer>
+    <integer name="config_maxCircleTimeoutMs">1500</integer>
+    <integer name="config_wakeLockTimeoutMs">11000</integer>
+    <integer name="config_wakeLockReleaseDebounceMs">1500</integer>
+
+    <!-- Post-unlock screen-off BlackMaskView timings (milliseconds) -->
+    <integer name="config_blackMaskInitialTimeoutMs">70</integer>
+    <integer name="config_blackMaskAodExtendMs">35</integer>
+    <integer name="config_blackMaskMaxTotalTimeoutMs">350</integer>
+
+    <!-- FoD touchscreen timings (milliseconds) -->
+    <integer name="config_fodAodFastTimeoutMs">5000</integer>
+    <integer name="config_fodScreenOffSettleMs">500</integer>
+</resources>
