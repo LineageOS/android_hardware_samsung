@@ -77,7 +77,11 @@ void Reader::skip(size_t size) {
 }
 
 std::vector<uint8_t> makeStartRequest() {
+#ifdef GNSS_LEGACY_BETP
+    return {0};
+#else
     return std::vector<uint8_t>(12);
+#endif
 }
 
 namespace {

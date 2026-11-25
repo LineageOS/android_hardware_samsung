@@ -241,7 +241,11 @@ void Gnss::onSvStatus(const std::vector<uint8_t>& payload) {
         return;
     }
 
+#ifdef GNSS_LEGACY_BETP
+    reader.skip(3);
+#else
     reader.skip(3 + 8 * sizeof(float));
+#endif
     const auto count = reader.u8();
     if (count > 64) {
         return;
@@ -260,9 +264,13 @@ void Gnss::onSvStatus(const std::vector<uint8_t>& payload) {
         satellite.constellation = constellation < 8
                                           ? static_cast<GnssConstellationType>(constellation)
                                           : GnssConstellationType::UNKNOWN;
+#ifdef GNSS_LEGACY_BETP
+        satellite.svFlag = reader.u8();
+#else
         reader.skip(1);
         satellite.svFlag = reader.u8();
         reader.skip(1);
+#endif
 
         const float cn0 = reader.f32();
         satellite.cN0Dbhz = std::min(63.0f, cn0 + pathLossDb);
@@ -271,7 +279,9 @@ void Gnss::onSvStatus(const std::vector<uint8_t>& payload) {
         satellite.azimuthDegrees = reader.f32();
 
         const float frequency = reader.f32();
+#ifndef GNSS_LEGACY_BETP
         reader.skip(sizeof(double));
+#endif
         satellite.carrierFrequencyHz = toCarrierFrequencyHz(frequency);
         if (!(satellite.svFlag & kHasCarrierFrequency)) {
             switch (satellite.constellation) {
