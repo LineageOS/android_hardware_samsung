@@ -1,0 +1,22 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_binary {
+    name: "vendor.lineage.accessories-service.samsung",
+    defaults: ["vendor.lineage.accessories-support-ndk-defaults"],
+    vintf_fragments: ["vendor.lineage.accessories-service.samsung.xml"],
+    init_rc: ["vendor.lineage.accessories-service.samsung.rc"],
+    vendor: true,
+    relative_install_path: "hw",
+    srcs: [
+        "SamsungAccessories.cpp",
+        "SamsungSPen.cpp",
+        "service.cpp",
+    ],
+    shared_libs: [
+        "libbase",
+        "libbinder_ndk",
+    ],
+}
