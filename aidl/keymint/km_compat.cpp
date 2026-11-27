@@ -1,17 +1,7 @@
 /*
- * Copyright (C) 2020 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * SPDX-FileCopyrightText: 2020 The Android Open Source Project
+ * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 #include "km_compat.h"
@@ -23,11 +13,8 @@
 #include <aidl/android/hardware/security/keymint/KeyParameterValue.h>
 #include <aidl/android/hardware/security/keymint/PaddingMode.h>
 #include <android-base/logging.h>
-#include <android/hidl/manager/1.2/IServiceManager.h>
-#include <binder/IServiceManager.h>
 #include <hardware/keymaster_defs.h>
 #include <keymasterV4_1/Keymaster.h>
-#include <keymasterV4_1/Keymaster3.h>
 #include <keymasterV4_1/Keymaster4.h>
 #include "km_compat_type_conversion.h"
 
@@ -43,7 +30,6 @@ using ::aidl::android::hardware::security::keymint::PaddingMode;
 using ::aidl::android::hardware::security::keymint::Tag;
 using ::android::hardware::hidl_vec;
 using ::android::hardware::keymaster::V4_0::TagType;
-using ::android::hidl::manager::V1_2::IServiceManager;
 using V4_0_HardwareAuthToken = ::android::hardware::keymaster::V4_0::HardwareAuthToken;
 using V4_0_HmacSharingParameters = ::android::hardware::keymaster::V4_0::HmacSharingParameters;
 using V4_0_KeyCharacteristics = ::android::hardware::keymaster::V4_0::KeyCharacteristics;
@@ -56,8 +42,6 @@ namespace KMV1 = ::aidl::android::hardware::security::keymint;
 
 using namespace std::chrono_literals;
 using std::chrono::duration_cast;
-
-static const KMV1::Tag KM_TAG_FBE_ICE = static_cast<KMV1::Tag>((7 << 28) | 16201);
 
 // Utility functions
 
@@ -483,17 +467,6 @@ ScopedAStatus KeyMintDevice::generateKey(const std::vector<KeyParameter>& inKeyP
     auto legacyKeyGenParams = convertKeyParametersToLegacy(extractGenerationParams(inKeyParams));
     KMV1::ErrorCode errorCode;
 
-    for (const auto& keyParam : inKeyParams) {
-        if ((int32_t)keyParam.tag == (int32_t)KM_TAG_FBE_ICE) {
-            android::hardware::keymaster::V4_0::KeyParameter param1;
-            param1.tag = static_cast<::android::hardware::keymaster::V4_0::Tag>(
-                    android::hardware::keymaster::V4_0::KM_TAG_FBE_ICE);
-            param1.f.boolValue = true;
-            legacyKeyGenParams.push_back(param1);
-            break;
-        }
-    }
-
     auto result = mDevice->generateKey(
             legacyKeyGenParams, [&](V4_0_ErrorCode error, const hidl_vec<uint8_t>& keyBlob,
                                     const V4_0_KeyCharacteristics& keyCharacteristics) {
@@ -850,8 +823,13 @@ ScopedAStatus KeyMintDevice::sendRootOfTrust(const std::vector<uint8_t>& /* root
 }
 
 ScopedAStatus KeyMintDevice::setAdditionalAttestationInfo(
-        const std::vector<KeyParameter>& /* additionalAttestationInfo */) {
-    return convertErrorCode(KMV1::ErrorCode::UNIMPLEMENTED);
+        const std::vector<KeyParameter>& additionalAttestationInfo) {
+    // keystore2 sends the APEX module hash to KeyMint V4+ devices on every boot and aborts
+    // (blocking boot) if the TEE device rejects it. Keymaster 4 has no way to include it in
+    // attestation records, so accept and drop it.
+    LOG(INFO) << __func__ << ": ignoring " << additionalAttestationInfo.size()
+              << " parameter(s), not supported by Keymaster 4";
+    return ScopedAStatus::ok();
 }
 
 ScopedAStatus KeyMintOperation::updateAad(const std::vector<uint8_t>& input,
@@ -1375,119 +1353,7 @@ std::variant<std::vector<Certificate>, KMV1::ErrorCode> KeyMintDevice::getCertif
     return certificates;
 }
 
-// Code to find the Keymaster devices (copied from existing code).
-
-// Copied from system/security/keystore/include/keystore/keymaster_types.h.
-
-// Changing this namespace alias will change the keymaster version.
-namespace keymasterNs = ::android::hardware::keymaster::V4_1;
-
-using keymasterNs::SecurityLevel;
-
-// Copied from system/security/keystore/KeyStore.h.
-
 using ::android::sp;
-using keymasterNs::support::Keymaster;
-
-template <typename T, size_t count>
-class Devices : public std::array<T, count> {
-  public:
-    T& operator[](SecurityLevel secLevel) {
-        static_assert(uint32_t(SecurityLevel::SOFTWARE) == 0 &&
-                              uint32_t(SecurityLevel::TRUSTED_ENVIRONMENT) == 1 &&
-                              uint32_t(SecurityLevel::STRONGBOX) == 2,
-                      "Numeric values of security levels have changed");
-        return std::array<T, count>::at(static_cast<uint32_t>(secLevel));
-    }
-    T operator[](SecurityLevel secLevel) const {
-        if (static_cast<uint32_t>(secLevel) > static_cast<uint32_t>(SecurityLevel::STRONGBOX)) {
-            LOG(ERROR) << "Invalid security level requested";
-            return {};
-        }
-        return (*const_cast<Devices*>(this))[secLevel];
-    }
-};
-
-using KeymasterDevices = Devices<sp<Keymaster>, 3>;
-
-// Copied from system/security/keystore/keystore_main.cpp.
-
-using ::android::hardware::hidl_string;
-using keymasterNs::support::Keymaster3;
-using keymasterNs::support::Keymaster4;
-
-template <typename Wrapper>
-KeymasterDevices enumerateKeymasterDevices(IServiceManager* serviceManager) {
-    KeymasterDevices result;
-    serviceManager->listManifestByInterface(
-            Wrapper::WrappedIKeymasterDevice::descriptor, [&](const hidl_vec<hidl_string>& names) {
-                auto try_get_device = [&](const auto& name, bool fail_silent) {
-                    auto device = Wrapper::WrappedIKeymasterDevice::getService(name);
-                    if (fail_silent && !device) return;
-                    CHECK(device) << "Failed to get service for \""
-                                  << Wrapper::WrappedIKeymasterDevice::descriptor
-                                  << "\" with interface name \"" << name << "\"";
-
-                    sp<Keymaster> kmDevice(new Wrapper(device, name));
-                    auto halVersion = kmDevice->halVersion();
-                    SecurityLevel securityLevel = halVersion.securityLevel;
-                    LOG(INFO) << "found " << Wrapper::WrappedIKeymasterDevice::descriptor
-                              << " with interface name " << name << " and seclevel "
-                              << toString(securityLevel);
-                    CHECK(static_cast<uint32_t>(securityLevel) < result.size())
-                            << "Security level of \""
-                            << Wrapper::WrappedIKeymasterDevice::descriptor
-                            << "\" with interface name \"" << name << "\" out of range";
-                    auto& deviceSlot = result[securityLevel];
-                    if (deviceSlot) {
-                        if (!fail_silent) {
-                            LOG(WARNING) << "Implementation of \""
-                                         << Wrapper::WrappedIKeymasterDevice::descriptor
-                                         << "\" with interface name \"" << name
-                                         << "\" and security level: " << toString(securityLevel)
-                                         << " Masked by other implementation of Keymaster";
-                        }
-                    } else {
-                        deviceSlot = kmDevice;
-                    }
-                };
-                bool has_default = false;
-                for (auto& n : names) {
-                    try_get_device(n, false);
-                    if (n == "default") has_default = true;
-                }
-                // Make sure that we always check the default device. If we enumerate only what is
-                // known to hwservicemanager, we miss a possible passthrough HAL.
-                if (!has_default) {
-                    try_get_device("default", true /* fail_silent */);
-                }
-            });
-    return result;
-}
-
-KeymasterDevices initializeKeymasters() {
-    auto serviceManager = IServiceManager::getService();
-    if (!serviceManager.get()) {
-        // New devices no longer have HIDL support, so failing to get hwservicemanager is
-        // expected behavior.
-        LOG(INFO) << "Skipping keymaster compat, this system is AIDL only.";
-        return KeymasterDevices();
-    }
-    auto result = enumerateKeymasterDevices<Keymaster4>(serviceManager.get());
-    auto softKeymaster = result[SecurityLevel::SOFTWARE];
-    if ((!result[SecurityLevel::TRUSTED_ENVIRONMENT]) && (!result[SecurityLevel::STRONGBOX])) {
-        result = enumerateKeymasterDevices<Keymaster3>(serviceManager.get());
-    }
-    if (softKeymaster) result[SecurityLevel::SOFTWARE] = softKeymaster;
-    if (result[SecurityLevel::SOFTWARE] && !result[SecurityLevel::TRUSTED_ENVIRONMENT]) {
-        LOG(WARNING) << "No secure Keymaster implementation found, but device offers insecure"
-                        " Keymaster HAL. Using as default.";
-        result[SecurityLevel::TRUSTED_ENVIRONMENT] = result[SecurityLevel::SOFTWARE];
-        result[SecurityLevel::SOFTWARE] = nullptr;
-    }
-    // The software bit was removed since we do not need it.
-    return result;
-}
 
 void KeyMintDevice::setNumFreeSlots(uint8_t numFreeSlots) {
     mOperationSlots->setNumFreeSlots(numFreeSlots);
@@ -1506,134 +1372,4 @@ KeyMintDevice::KeyMintDevice(sp<Keymaster> device, KeyMintSecurityLevel security
     }
 
     softKeyMintDevice_ = CreateKeyMintDevice(KeyMintSecurityLevel::SOFTWARE);
-}
-
-sp<Keymaster> getDevice(KeyMintSecurityLevel securityLevel) {
-    static std::mutex mutex;
-    static sp<Keymaster> teeDevice;
-    static sp<Keymaster> sbDevice;
-    std::lock_guard<std::mutex> lock(mutex);
-    if (!teeDevice) {
-        auto devices = initializeKeymasters();
-        teeDevice = devices[V4_0::SecurityLevel::TRUSTED_ENVIRONMENT];
-        sbDevice = devices[V4_0::SecurityLevel::STRONGBOX];
-    }
-    switch (securityLevel) {
-        case KeyMintSecurityLevel::TRUSTED_ENVIRONMENT:
-            return teeDevice;
-        case KeyMintSecurityLevel::STRONGBOX:
-            return sbDevice;
-        default:
-            return {};
-    }
-}
-
-std::shared_ptr<IKeyMintDevice> getSoftwareKeymintDevice() {
-    static std::mutex mutex;
-    static std::shared_ptr<IKeyMintDevice> swDevice;
-    std::lock_guard<std::mutex> lock(mutex);
-    if (!swDevice) {
-        swDevice = CreateKeyMintDevice(KeyMintSecurityLevel::SOFTWARE);
-    }
-    return swDevice;
-}
-
-std::shared_ptr<KeyMintDevice> KeyMintDevice::getWrappedKeymasterDevice(
-        KeyMintSecurityLevel securityLevel) {
-    if (auto dev = getDevice(securityLevel)) {
-        return ndk::SharedRefBase::make<KeyMintDevice>(std::move(dev), securityLevel);
-    }
-    return {};
-}
-
-std::shared_ptr<IKeyMintDevice> KeyMintDevice::createKeyMintDevice(
-        KeyMintSecurityLevel securityLevel) {
-    if (securityLevel == KeyMintSecurityLevel::SOFTWARE) {
-        return getSoftwareKeymintDevice();
-    } else {
-        return getWrappedKeymasterDevice(securityLevel);
-    }
-}
-
-std::shared_ptr<SharedSecret> SharedSecret::createSharedSecret(KeyMintSecurityLevel securityLevel) {
-    auto device = getDevice(securityLevel);
-    if (!device) {
-        return {};
-    }
-    return ndk::SharedRefBase::make<SharedSecret>(std::move(device));
-}
-
-std::shared_ptr<SecureClock> SecureClock::createSecureClock(KeyMintSecurityLevel securityLevel) {
-    auto device = getDevice(securityLevel);
-    if (!device) {
-        return {};
-    }
-    return ndk::SharedRefBase::make<SecureClock>(std::move(device));
-}
-
-ScopedAStatus KeystoreCompatService::getKeyMintDevice(
-        KeyMintSecurityLevel in_securityLevel, std::shared_ptr<IKeyMintDevice>* _aidl_return) {
-    LOG(INFO) << "KeystoreCompatService::getKeyMintDevice(" << toString(in_securityLevel) << ")";
-    auto i = mDeviceCache.find(in_securityLevel);
-    if (i == mDeviceCache.end()) {
-        LOG(INFO) << "createMintDevice(" << toString(in_securityLevel) << ")";
-        auto device = KeyMintDevice::createKeyMintDevice(in_securityLevel);
-        if (!device) {
-            LOG(INFO) << "failed to create compat KeyMint device for "
-                      << toString(in_securityLevel);
-            return ScopedAStatus::fromStatus(STATUS_NAME_NOT_FOUND);
-        }
-        i = mDeviceCache.insert(i, {in_securityLevel, std::move(device)});
-    }
-    *_aidl_return = i->second;
-    return ScopedAStatus::ok();
-}
-
-ScopedAStatus KeystoreCompatService::getSharedSecret(KeyMintSecurityLevel in_securityLevel,
-                                                     std::shared_ptr<ISharedSecret>* _aidl_return) {
-    LOG(INFO) << "KeystoreCompatService::getSharedSecret(" << toString(in_securityLevel) << ")";
-    auto i = mSharedSecretCache.find(in_securityLevel);
-    if (i == mSharedSecretCache.end()) {
-        auto secret = SharedSecret::createSharedSecret(in_securityLevel);
-        if (!secret) {
-            LOG(INFO) << "failed to create compat SharedSecret device for "
-                      << toString(in_securityLevel);
-            return ScopedAStatus::fromStatus(STATUS_NAME_NOT_FOUND);
-        }
-        i = mSharedSecretCache.insert(i, {in_securityLevel, std::move(secret)});
-    }
-    *_aidl_return = i->second;
-    return ScopedAStatus::ok();
-}
-
-ScopedAStatus KeystoreCompatService::getSecureClock(std::shared_ptr<ISecureClock>* _aidl_return) {
-    LOG(INFO) << "KeystoreCompatService::getSecureClock()";
-    if (!mSecureClock) {
-        // The legacy verification service was always provided by the TEE variant.
-        auto clock = SecureClock::createSecureClock(KeyMintSecurityLevel::TRUSTED_ENVIRONMENT);
-        if (!clock) {
-            LOG(WARNING) << "failed to create compat SecureClock device";
-            return ScopedAStatus::fromStatus(STATUS_NAME_NOT_FOUND);
-        }
-        mSecureClock = std::move(clock);
-    }
-    *_aidl_return = mSecureClock;
-    return ScopedAStatus::ok();
-}
-
-binder_status_t KeystoreCompatService::dump(int fd, const char** /* args */,
-                                            uint32_t /* numArgs */) {
-    dprintf(fd, "KeystoreCompatService:\n\n");
-
-    dprintf(fd, "  Cached KeyMint instances:\n");
-    for (const auto& it : mDeviceCache) {
-        dprintf(fd, "    sec_level=%d\n", it.first);
-    }
-    dprintf(fd, "  Cached SharedSecret instances:\n");
-    for (const auto& it : mSharedSecretCache) {
-        dprintf(fd, "    sec_level=%d\n", it.first);
-    }
-    dprintf(fd, "  Cached SecureClock available: %s\n",
-            (mSecureClock != nullptr) ? "true" : "false");
-    return STATUS_OK;
 }

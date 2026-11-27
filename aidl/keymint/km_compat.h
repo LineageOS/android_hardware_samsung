@@ -1,17 +1,7 @@
 /*
- * Copyright (C) 2020 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * SPDX-FileCopyrightText: 2020 The Android Open Source Project
+ * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 #pragma once
@@ -21,7 +11,6 @@
 #include <aidl/android/hardware/security/keymint/ErrorCode.h>
 #include <aidl/android/hardware/security/secureclock/BnSecureClock.h>
 #include <aidl/android/hardware/security/sharedsecret/BnSharedSecret.h>
-#include <aidl/android/security/compat/BnKeystoreCompatService.h>
 #include <keymasterV4_1/Keymaster4.h>
 #include <unordered_map>
 #include <variant>
@@ -46,7 +35,6 @@ using ::aidl::android::hardware::security::secureclock::ISecureClock;
 using ::aidl::android::hardware::security::secureclock::TimeStampToken;
 using ::aidl::android::hardware::security::sharedsecret::ISharedSecret;
 using ::aidl::android::hardware::security::sharedsecret::SharedSecretParameters;
-using ::aidl::android::security::compat::BnKeystoreCompatService;
 using ::android::hardware::keymaster::V4_1::support::Keymaster;
 using ::ndk::ScopedAStatus;
 
@@ -96,9 +84,6 @@ class KeyMintDevice : public aidl::android::hardware::security::keymint::BnKeyMi
 
   public:
     explicit KeyMintDevice(::android::sp<Keymaster>, KeyMintSecurityLevel);
-    static std::shared_ptr<IKeyMintDevice> createKeyMintDevice(KeyMintSecurityLevel securityLevel);
-    static std::shared_ptr<KeyMintDevice> getWrappedKeymasterDevice(
-            KeyMintSecurityLevel securityLevel);
 
     ScopedAStatus getHardwareInfo(KeyMintHardwareInfo* _aidl_return) override;
     ScopedAStatus addRngEntropy(const std::vector<uint8_t>& in_data) override;
@@ -142,13 +127,13 @@ class KeyMintDevice : public aidl::android::hardware::security::keymint::BnKeyMi
             const std::vector<uint8_t>& appData,
             std::vector<KeyCharacteristics>* keyCharacteristics) override;
 
-    ScopedAStatus getRootOfTrustChallenge(std::array<uint8_t, 16>* challenge);
+    ScopedAStatus getRootOfTrustChallenge(std::array<uint8_t, 16>* challenge) override;
     ScopedAStatus getRootOfTrust(const std::array<uint8_t, 16>& challenge,
-                                 std::vector<uint8_t>* rootOfTrust);
-    ScopedAStatus sendRootOfTrust(const std::vector<uint8_t>& rootOfTrust);
+                                 std::vector<uint8_t>* rootOfTrust) override;
+    ScopedAStatus sendRootOfTrust(const std::vector<uint8_t>& rootOfTrust) override;
 
     ScopedAStatus setAdditionalAttestationInfo(
-            const std::vector<KeyParameter>& additionalAttestationInfo);
+            const std::vector<KeyParameter>& additionalAttestationInfo) override;
 
     // These are public to allow testing code to use them directly.
     // This class should not be used publicly anyway.
@@ -217,7 +202,6 @@ class SharedSecret : public aidl::android::hardware::security::sharedsecret::BnS
 
   public:
     SharedSecret(::android::sp<Keymaster> device) : mDevice(device) {}
-    static std::shared_ptr<SharedSecret> createSharedSecret(KeyMintSecurityLevel securityLevel);
 
     virtual ScopedAStatus getSharedSecretParameters(SharedSecretParameters* _aidl_return) override;
     virtual ScopedAStatus computeSharedSecret(const std::vector<SharedSecretParameters>& in_params,
@@ -230,24 +214,6 @@ class SecureClock : public aidl::android::hardware::security::secureclock::BnSec
 
   public:
     SecureClock(::android::sp<Keymaster> device) : mDevice(device) {}
-    static std::shared_ptr<SecureClock> createSecureClock(KeyMintSecurityLevel securityLevel);
 
     ScopedAStatus generateTimeStamp(int64_t in_challenge, TimeStampToken* _aidl_return) override;
-};
-
-class KeystoreCompatService : public BnKeystoreCompatService {
-  private:
-    std::unordered_map<KeyMintSecurityLevel, std::shared_ptr<IKeyMintDevice>> mDeviceCache;
-    std::unordered_map<KeyMintSecurityLevel, std::shared_ptr<ISharedSecret>> mSharedSecretCache;
-    std::shared_ptr<ISecureClock> mSecureClock;
-
-  public:
-    KeystoreCompatService() {}
-    ScopedAStatus getKeyMintDevice(KeyMintSecurityLevel in_securityLevel,
-                                   std::shared_ptr<IKeyMintDevice>* _aidl_return) override;
-    ScopedAStatus getSharedSecret(KeyMintSecurityLevel in_securityLevel,
-                                  std::shared_ptr<ISharedSecret>* _aidl_return) override;
-    ScopedAStatus getSecureClock(std::shared_ptr<ISecureClock>* _aidl_return) override;
-
-    binder_status_t dump(int fd, const char** args, uint32_t numArgs) override;
 };
