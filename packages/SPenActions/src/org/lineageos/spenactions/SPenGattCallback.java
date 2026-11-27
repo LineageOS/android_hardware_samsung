@@ -72,6 +72,7 @@ public class SPenGattCallback extends BluetoothGattCallback {
             gatt.disconnect();
             gatt.close();
             Log.i(LOG_TAG, "S Pen disconnected");
+            mConnectionManager.setBatteryLevel(-1);
 
             try {
                 mConnectionManager.connect();
@@ -125,7 +126,9 @@ public class SPenGattCallback extends BluetoothGattCallback {
         if (characteristic.getUuid().equals(BUTTON_EVENT)) {
             handleButtonEvent(characteristic.getValue());
         } else if (characteristic.getUuid().equals(BATTERY_LEVEL)) {
-            Log.i(LOG_TAG, "Battery level: " + characteristic.getValue()[0]);
+            int level = characteristic.getValue()[0] & 0xFF;
+            Log.i(LOG_TAG, "Battery level: " + level);
+            mConnectionManager.setBatteryLevel(level);
         } else {
             Log.e(LOG_TAG, "Unknown characteristic: " + characteristic.getUuid());
         }
