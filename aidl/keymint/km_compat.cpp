@@ -259,6 +259,24 @@ std::vector<KMV1::KeyParameter> extractCombinedParams(
     return result;
 }
 
+// Returns true if a key with these parameters has to be handled by soft-KeyMint, because
+// Keymaster 4 has no notion of it:
+// - ECDH keys (KeyPurpose::AGREE_KEY), as in keystore2's km_compat.
+// - Curve 25519 keys, which keystore2 only emulates for KeyMint V1 devices.
+static bool requiresSoftKeyMint(const std::vector<KeyParameter>& keyParams) {
+    for (const auto& keyParam : keyParams) {
+        if (keyParam.tag == Tag::PURPOSE &&
+            keyParam.value.get<KeyParameterValue::Tag::keyPurpose>() == KeyPurpose::AGREE_KEY) {
+            return true;
+        }
+        if (keyParam.tag == Tag::EC_CURVE &&
+            keyParam.value.get<KeyParameterValue::Tag::ecCurve>() == KMV1::EcCurve::CURVE_25519) {
+            return true;
+        }
+    }
+    return false;
+}
+
 ScopedAStatus convertErrorCode(KMV1::ErrorCode result) {
     if (result == KMV1::ErrorCode::OK) {
         return ScopedAStatus::ok();
@@ -442,8 +460,8 @@ ScopedAStatus KeyMintDevice::addRngEntropy(const std::vector<uint8_t>& in_data) 
 ScopedAStatus KeyMintDevice::generateKey(const std::vector<KeyParameter>& inKeyParams,
                                          const std::optional<AttestationKey>& in_attestationKey,
                                          KeyCreationResult* out_creationResult) {
-    // Since KeyMaster doesn't support ECDH, route all key creation requests to
-    // soft-KeyMint if and only an ECDH key is requested.
+    // Since KeyMaster doesn't support ECDH or curve 25519, route all key creation
+    // requests to soft-KeyMint if and only if such a key is requested.
     //
     // For this to work we'll need to also route begin() and deleteKey() calls to
     // soft-KM. In order to do that, we'll prefix all keyblobs with whether it was
@@ -452,16 +470,13 @@ ScopedAStatus KeyMintDevice::generateKey(const std::vector<KeyParameter>& inKeyP
     //
     // See keyBlobPrefix() for more discussion.
     //
-    for (const auto& keyParam : inKeyParams) {
-        if (keyParam.tag == Tag::PURPOSE &&
-            keyParam.value.get<KeyParameterValue::Tag::keyPurpose>() == KeyPurpose::AGREE_KEY) {
-            auto ret = softKeyMintDevice_->generateKey(inKeyParams, in_attestationKey,
-                                                       out_creationResult);
-            if (ret.isOk()) {
-                out_creationResult->keyBlob = keyBlobPrefix(out_creationResult->keyBlob, true);
-            }
-            return ret;
+    if (requiresSoftKeyMint(inKeyParams)) {
+        auto ret =
+                softKeyMintDevice_->generateKey(inKeyParams, in_attestationKey, out_creationResult);
+        if (ret.isOk()) {
+            out_creationResult->keyBlob = keyBlobPrefix(out_creationResult->keyBlob, true);
         }
+        return ret;
     }
 
     auto legacyKeyGenParams = convertKeyParametersToLegacy(extractGenerationParams(inKeyParams));
@@ -500,8 +515,8 @@ ScopedAStatus KeyMintDevice::importKey(const std::vector<KeyParameter>& inKeyPar
                                        const std::vector<uint8_t>& in_inKeyData,
                                        const std::optional<AttestationKey>& in_attestationKey,
                                        KeyCreationResult* out_creationResult) {
-    // Since KeyMaster doesn't support ECDH, route all ECDH key import requests to
-    // soft-KeyMint.
+    // Since KeyMaster doesn't support ECDH or curve 25519, route those key import
+    // requests to soft-KeyMint.
     //
     // For this to work we'll need to also route begin() and deleteKey() calls to
     // soft-KM. In order to do that, we'll prefix all keyblobs with whether it was
@@ -510,16 +525,13 @@ ScopedAStatus KeyMintDevice::importKey(const std::vector<KeyParameter>& inKeyPar
     //
     // See keyBlobPrefix() for more discussion.
     //
-    for (const auto& keyParam : inKeyParams) {
-        if (keyParam.tag == Tag::PURPOSE &&
-            keyParam.value.get<KeyParameterValue::Tag::keyPurpose>() == KeyPurpose::AGREE_KEY) {
-            auto ret = softKeyMintDevice_->importKey(inKeyParams, in_inKeyFormat, in_inKeyData,
-                                                     in_attestationKey, out_creationResult);
-            if (ret.isOk()) {
-                out_creationResult->keyBlob = keyBlobPrefix(out_creationResult->keyBlob, true);
-            }
-            return ret;
+    if (requiresSoftKeyMint(inKeyParams)) {
+        auto ret = softKeyMintDevice_->importKey(inKeyParams, in_inKeyFormat, in_inKeyData,
+                                                 in_attestationKey, out_creationResult);
+        if (ret.isOk()) {
+            out_creationResult->keyBlob = keyBlobPrefix(out_creationResult->keyBlob, true);
         }
+        return ret;
     }
 
     auto legacyKeyGENParams = convertKeyParametersToLegacy(extractGenerationParams(inKeyParams));

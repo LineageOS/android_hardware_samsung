@@ -148,7 +148,7 @@ class KeyMintDevice : public aidl::android::hardware::security::keymint::BnKeyMi
                                                   const std::vector<uint8_t>& keyBlob, X509* cert);
     KeyMintSecurityLevel securityLevel_;
 
-    // Software-based KeyMint device used to implement ECDH.
+    // Software-based KeyMint device used to implement ECDH and curve 25519.
     std::shared_ptr<IKeyMintDevice> softKeyMintDevice_;
 };
 
