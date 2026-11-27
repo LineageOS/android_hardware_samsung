@@ -16,7 +16,6 @@
 
 #include "km_compat.h"
 
-#include "km_compat_type_conversion.h"
 #include <AndroidKeyMintDevice.h>
 #include <aidl/android/hardware/security/keymint/Algorithm.h>
 #include <aidl/android/hardware/security/keymint/Digest.h>
@@ -30,6 +29,7 @@
 #include <keymasterV4_1/Keymaster.h>
 #include <keymasterV4_1/Keymaster3.h>
 #include <keymasterV4_1/Keymaster4.h>
+#include "km_compat_type_conversion.h"
 
 #include <chrono>
 
@@ -64,75 +64,75 @@ static const KMV1::Tag KM_TAG_FBE_ICE = static_cast<KMV1::Tag>((7 << 28) | 16201
 // Returns true if this parameter may be passed to attestKey.
 bool isAttestationParameter(const KMV1::KeyParameter& param) {
     switch (param.tag) {
-    case Tag::APPLICATION_ID:
-    case Tag::APPLICATION_DATA:
-    case Tag::ATTESTATION_CHALLENGE:
-    case Tag::ATTESTATION_APPLICATION_ID:
-    case Tag::ATTESTATION_ID_BRAND:
-    case Tag::ATTESTATION_ID_DEVICE:
-    case Tag::ATTESTATION_ID_PRODUCT:
-    case Tag::ATTESTATION_ID_SERIAL:
-    case Tag::ATTESTATION_ID_IMEI:
-    case Tag::ATTESTATION_ID_MEID:
-    case Tag::ATTESTATION_ID_MANUFACTURER:
-    case Tag::ATTESTATION_ID_MODEL:
-    case Tag::CERTIFICATE_SERIAL:
-    case Tag::CERTIFICATE_SUBJECT:
-    case Tag::CERTIFICATE_NOT_BEFORE:
-    case Tag::CERTIFICATE_NOT_AFTER:
-    case Tag::DEVICE_UNIQUE_ATTESTATION:
-        return true;
-    default:
-        return false;
+        case Tag::APPLICATION_ID:
+        case Tag::APPLICATION_DATA:
+        case Tag::ATTESTATION_CHALLENGE:
+        case Tag::ATTESTATION_APPLICATION_ID:
+        case Tag::ATTESTATION_ID_BRAND:
+        case Tag::ATTESTATION_ID_DEVICE:
+        case Tag::ATTESTATION_ID_PRODUCT:
+        case Tag::ATTESTATION_ID_SERIAL:
+        case Tag::ATTESTATION_ID_IMEI:
+        case Tag::ATTESTATION_ID_MEID:
+        case Tag::ATTESTATION_ID_MANUFACTURER:
+        case Tag::ATTESTATION_ID_MODEL:
+        case Tag::CERTIFICATE_SERIAL:
+        case Tag::CERTIFICATE_SUBJECT:
+        case Tag::CERTIFICATE_NOT_BEFORE:
+        case Tag::CERTIFICATE_NOT_AFTER:
+        case Tag::DEVICE_UNIQUE_ATTESTATION:
+            return true;
+        default:
+            return false;
     }
 }
 
 // Returns true if this parameter may be passed to generate/importKey.
 bool isKeyCreationParameter(const KMV1::KeyParameter& param) {
     switch (param.tag) {
-    case Tag::APPLICATION_ID:
-    case Tag::APPLICATION_DATA:
-    case Tag::CERTIFICATE_SERIAL:
-    case Tag::CERTIFICATE_SUBJECT:
-    case Tag::CERTIFICATE_NOT_BEFORE:
-    case Tag::CERTIFICATE_NOT_AFTER:
-    case Tag::PURPOSE:
-    case Tag::ALGORITHM:
-    case Tag::KEY_SIZE:
-    case Tag::BLOCK_MODE:
-    case Tag::DIGEST:
-    case Tag::PADDING:
-    case Tag::CALLER_NONCE:
-    case Tag::MIN_MAC_LENGTH:
-    case Tag::EC_CURVE:
-    case Tag::RSA_PUBLIC_EXPONENT:
-    case Tag::RSA_OAEP_MGF_DIGEST:
-    case Tag::BOOTLOADER_ONLY:
-    case Tag::ROLLBACK_RESISTANCE:
-    case Tag::EARLY_BOOT_ONLY:
-    case Tag::ACTIVE_DATETIME:
-    case Tag::ORIGINATION_EXPIRE_DATETIME:
-    case Tag::USAGE_EXPIRE_DATETIME:
-    case Tag::MIN_SECONDS_BETWEEN_OPS:
-    case Tag::MAX_USES_PER_BOOT:
-    case Tag::USAGE_COUNT_LIMIT:
-    case Tag::USER_ID:
-    case Tag::USER_SECURE_ID:
-    case Tag::NO_AUTH_REQUIRED:
-    case Tag::USER_AUTH_TYPE:
-    case Tag::AUTH_TIMEOUT:
-    case Tag::ALLOW_WHILE_ON_BODY:
-    case Tag::TRUSTED_USER_PRESENCE_REQUIRED:
-    case Tag::TRUSTED_CONFIRMATION_REQUIRED:
-    case Tag::UNLOCKED_DEVICE_REQUIRED:
-    case Tag::CREATION_DATETIME:
-    case Tag::INCLUDE_UNIQUE_ID:
-    case Tag::IDENTITY_CREDENTIAL_KEY:
-    case Tag::STORAGE_KEY:
-    case Tag::MAC_LENGTH:
-        return true;
-    default:
-        return false;
+        case Tag::APPLICATION_ID:
+        case Tag::APPLICATION_DATA:
+        case Tag::CERTIFICATE_SERIAL:
+        case Tag::CERTIFICATE_SUBJECT:
+        case Tag::CERTIFICATE_NOT_BEFORE:
+        case Tag::CERTIFICATE_NOT_AFTER:
+        case Tag::PURPOSE:
+        case Tag::ALGORITHM:
+        case Tag::KEY_SIZE:
+        case Tag::BLOCK_MODE:
+        case Tag::DIGEST:
+        case Tag::PADDING:
+        case Tag::CALLER_NONCE:
+        case Tag::MIN_MAC_LENGTH:
+        case Tag::EC_CURVE:
+        case Tag::RSA_PUBLIC_EXPONENT:
+        case Tag::RSA_OAEP_MGF_DIGEST:
+        case Tag::BOOTLOADER_ONLY:
+        case Tag::ROLLBACK_RESISTANCE:
+        case Tag::EARLY_BOOT_ONLY:
+        case Tag::ACTIVE_DATETIME:
+        case Tag::ORIGINATION_EXPIRE_DATETIME:
+        case Tag::USAGE_EXPIRE_DATETIME:
+        case Tag::MIN_SECONDS_BETWEEN_OPS:
+        case Tag::MAX_USES_PER_BOOT:
+        case Tag::USAGE_COUNT_LIMIT:
+        case Tag::USER_ID:
+        case Tag::USER_SECURE_ID:
+        case Tag::NO_AUTH_REQUIRED:
+        case Tag::USER_AUTH_TYPE:
+        case Tag::AUTH_TIMEOUT:
+        case Tag::ALLOW_WHILE_ON_BODY:
+        case Tag::TRUSTED_USER_PRESENCE_REQUIRED:
+        case Tag::TRUSTED_CONFIRMATION_REQUIRED:
+        case Tag::UNLOCKED_DEVICE_REQUIRED:
+        case Tag::CREATION_DATETIME:
+        case Tag::INCLUDE_UNIQUE_ID:
+        case Tag::IDENTITY_CREDENTIAL_KEY:
+        case Tag::STORAGE_KEY:
+        case Tag::MAC_LENGTH:
+            return true;
+        default:
+            return false;
     }
 }
 
@@ -215,8 +215,8 @@ bool prefixedKeyBlobIsSoftKeyMint(const std::vector<uint8_t>& prefixedBlob) {
 // Inspects the given blob for prefixes.
 // Returns the blob stripped of the prefix if present. The boolean argument is true if the blob was
 // a software blob.
-std::pair<std::vector<uint8_t>, bool>
-dissectPrefixedKeyBlob(const std::vector<uint8_t>& prefixedBlob) {
+std::pair<std::vector<uint8_t>, bool> dissectPrefixedKeyBlob(
+        const std::vector<uint8_t>& prefixedBlob) {
     auto [hasPrefix, isSoftware] = prefixedKeyBlobParsePrefix(prefixedBlob);
     if (!hasPrefix) {
         // Not actually prefixed, blob was probably persisted to disk prior to the
@@ -234,39 +234,39 @@ dissectPrefixedKeyBlob(const std::vector<uint8_t>& prefixedBlob) {
  */
 bool isNewAndKeystoreEnforceable(const KMV1::KeyParameter& param) {
     switch (param.tag) {
-    case KMV1::Tag::MAX_BOOT_LEVEL:
-        return true;
-    case KMV1::Tag::USAGE_COUNT_LIMIT:
-        return true;
-    default:
-        return false;
+        case KMV1::Tag::MAX_BOOT_LEVEL:
+            return true;
+        case KMV1::Tag::USAGE_COUNT_LIMIT:
+            return true;
+        default:
+            return false;
     }
 }
 
-std::vector<KMV1::KeyParameter>
-extractGenerationParams(const std::vector<KMV1::KeyParameter>& params) {
+std::vector<KMV1::KeyParameter> extractGenerationParams(
+        const std::vector<KMV1::KeyParameter>& params) {
     std::vector<KMV1::KeyParameter> result;
     std::copy_if(params.begin(), params.end(), std::back_inserter(result), isKeyCreationParameter);
     return result;
 }
 
-std::vector<KMV1::KeyParameter>
-extractAttestationParams(const std::vector<KMV1::KeyParameter>& params) {
+std::vector<KMV1::KeyParameter> extractAttestationParams(
+        const std::vector<KMV1::KeyParameter>& params) {
     std::vector<KMV1::KeyParameter> result;
     std::copy_if(params.begin(), params.end(), std::back_inserter(result), isAttestationParameter);
     return result;
 }
 
-std::vector<KMV1::KeyParameter>
-extractNewAndKeystoreEnforceableParams(const std::vector<KMV1::KeyParameter>& params) {
+std::vector<KMV1::KeyParameter> extractNewAndKeystoreEnforceableParams(
+        const std::vector<KMV1::KeyParameter>& params) {
     std::vector<KMV1::KeyParameter> result;
     std::copy_if(params.begin(), params.end(), std::back_inserter(result),
                  isNewAndKeystoreEnforceable);
     return result;
 }
 
-std::vector<KMV1::KeyParameter>
-extractCombinedParams(const std::vector<KMV1::KeyCharacteristics>& characteristics) {
+std::vector<KMV1::KeyParameter> extractCombinedParams(
+        const std::vector<KMV1::KeyCharacteristics>& characteristics) {
     std::vector<KMV1::KeyParameter> result;
     for (auto characteristic : characteristics) {
         std::copy(characteristic.authorizations.begin(), characteristic.authorizations.end(),
@@ -295,8 +295,8 @@ static KMV1::ErrorCode toErrorCode(const ScopedAStatus& status) {
     }
 }
 
-static std::vector<V4_0::KeyParameter>
-convertKeyParametersToLegacy(const std::vector<KeyParameter>& kps) {
+static std::vector<V4_0::KeyParameter> convertKeyParametersToLegacy(
+        const std::vector<KeyParameter>& kps) {
     std::vector<V4_0::KeyParameter> legacyKps;
     legacyKps.reserve(kps.size());
     for (const auto& kp : kps) {
@@ -308,22 +308,21 @@ convertKeyParametersToLegacy(const std::vector<KeyParameter>& kps) {
     return legacyKps;
 }
 
-static std::vector<KeyParameter>
-convertKeyParametersFromLegacy(const std::vector<V4_0_KeyParameter>& legacyKps) {
+static std::vector<KeyParameter> convertKeyParametersFromLegacy(
+        const std::vector<V4_0_KeyParameter>& legacyKps) {
     std::vector<KeyParameter> kps(legacyKps.size());
     std::transform(legacyKps.begin(), legacyKps.end(), kps.begin(), convertKeyParameterFromLegacy);
     return kps;
 }
 
-static std::vector<KeyCharacteristics>
-processLegacyCharacteristics(KeyMintSecurityLevel securityLevel,
-                             const std::vector<KeyParameter>& genParams,
-                             const V4_0_KeyCharacteristics& legacyKc, bool kmEnforcedOnly = false) {
-
-    KeyCharacteristics kmEnforced{securityLevel, convertKeyParametersFromLegacy(
-                                                     securityLevel == KeyMintSecurityLevel::SOFTWARE
-                                                         ? legacyKc.softwareEnforced
-                                                         : legacyKc.hardwareEnforced)};
+static std::vector<KeyCharacteristics> processLegacyCharacteristics(
+        KeyMintSecurityLevel securityLevel, const std::vector<KeyParameter>& genParams,
+        const V4_0_KeyCharacteristics& legacyKc, bool kmEnforcedOnly = false) {
+    KeyCharacteristics kmEnforced{
+            securityLevel,
+            convertKeyParametersFromLegacy(securityLevel == KeyMintSecurityLevel::SOFTWARE
+                                                   ? legacyKc.softwareEnforced
+                                                   : legacyKc.hardwareEnforced)};
 
     if (securityLevel == KeyMintSecurityLevel::SOFTWARE && legacyKc.hardwareEnforced.size() > 0) {
         LOG(WARNING) << "Unexpected hardware enforced parameters.";
@@ -362,15 +361,15 @@ static V4_0_HardwareAuthToken convertAuthTokenToLegacy(const std::optional<Hardw
     legacyAt.userId = at->userId;
     legacyAt.authenticatorId = at->authenticatorId;
     legacyAt.authenticatorType =
-        static_cast<::android::hardware::keymaster::V4_0::HardwareAuthenticatorType>(
-            at->authenticatorType);
+            static_cast<::android::hardware::keymaster::V4_0::HardwareAuthenticatorType>(
+                    at->authenticatorType);
     legacyAt.timestamp = at->timestamp.milliSeconds;
     legacyAt.mac = at->mac;
     return legacyAt;
 }
 
-static V4_0_VerificationToken
-convertTimestampTokenToLegacy(const std::optional<TimeStampToken>& tst) {
+static V4_0_VerificationToken convertTimestampTokenToLegacy(
+        const std::optional<TimeStampToken>& tst) {
     if (!tst) return {};
 
     V4_0_VerificationToken legacyVt;
@@ -382,16 +381,16 @@ convertTimestampTokenToLegacy(const std::optional<TimeStampToken>& tst) {
     return legacyVt;
 }
 
-static V4_0_HmacSharingParameters
-convertSharedSecretParameterToLegacy(const SharedSecretParameters& ssp) {
+static V4_0_HmacSharingParameters convertSharedSecretParameterToLegacy(
+        const SharedSecretParameters& ssp) {
     V4_0_HmacSharingParameters legacyHsp;
     legacyHsp.seed = ssp.seed;
     std::copy(ssp.nonce.begin(), ssp.nonce.end(), legacyHsp.nonce.data());
     return legacyHsp;
 }
 
-static std::vector<V4_0_HmacSharingParameters>
-convertSharedSecretParametersToLegacy(const std::vector<SharedSecretParameters>& legacySsps) {
+static std::vector<V4_0_HmacSharingParameters> convertSharedSecretParametersToLegacy(
+        const std::vector<SharedSecretParameters>& legacySsps) {
     std::vector<V4_0_HmacSharingParameters> ssps(legacySsps.size());
     std::transform(legacySsps.begin(), legacySsps.end(), ssps.begin(),
                    convertSharedSecretParameterToLegacy);
@@ -403,8 +402,8 @@ void OperationSlotManager::setNumFreeSlots(uint8_t numFreeSlots) {
     mNumFreeSlots = numFreeSlots;
 }
 
-std::optional<OperationSlot>
-OperationSlotManager::claimSlot(std::shared_ptr<OperationSlotManager> operationSlots) {
+std::optional<OperationSlot> OperationSlotManager::claimSlot(
+        std::shared_ptr<OperationSlotManager> operationSlots) {
     std::lock_guard<std::mutex> lock(operationSlots->mNumFreeSlotsMutex);
     if (operationSlots->mNumFreeSlots > 0) {
         operationSlots->mNumFreeSlots--;
@@ -413,8 +412,8 @@ OperationSlotManager::claimSlot(std::shared_ptr<OperationSlotManager> operationS
     return std::nullopt;
 }
 
-OperationSlot
-OperationSlotManager::claimReservedSlot(std::shared_ptr<OperationSlotManager> operationSlots) {
+OperationSlot OperationSlotManager::claimReservedSlot(
+        std::shared_ptr<OperationSlotManager> operationSlots) {
     std::unique_lock<std::mutex> reservedGuard(operationSlots->mReservedSlotMutex);
     return OperationSlot(std::move(operationSlots), std::move(reservedGuard));
 }
@@ -459,7 +458,6 @@ ScopedAStatus KeyMintDevice::addRngEntropy(const std::vector<uint8_t>& in_data) 
 ScopedAStatus KeyMintDevice::generateKey(const std::vector<KeyParameter>& inKeyParams,
                                          const std::optional<AttestationKey>& in_attestationKey,
                                          KeyCreationResult* out_creationResult) {
-
     // Since KeyMaster doesn't support ECDH, route all key creation requests to
     // soft-KeyMint if and only an ECDH key is requested.
     //
@@ -473,8 +471,8 @@ ScopedAStatus KeyMintDevice::generateKey(const std::vector<KeyParameter>& inKeyP
     for (const auto& keyParam : inKeyParams) {
         if (keyParam.tag == Tag::PURPOSE &&
             keyParam.value.get<KeyParameterValue::Tag::keyPurpose>() == KeyPurpose::AGREE_KEY) {
-            auto ret =
-                softKeyMintDevice_->generateKey(inKeyParams, in_attestationKey, out_creationResult);
+            auto ret = softKeyMintDevice_->generateKey(inKeyParams, in_attestationKey,
+                                                       out_creationResult);
             if (ret.isOk()) {
                 out_creationResult->keyBlob = keyBlobPrefix(out_creationResult->keyBlob, true);
             }
@@ -489,7 +487,7 @@ ScopedAStatus KeyMintDevice::generateKey(const std::vector<KeyParameter>& inKeyP
         if ((int32_t)keyParam.tag == (int32_t)KM_TAG_FBE_ICE) {
             android::hardware::keymaster::V4_0::KeyParameter param1;
             param1.tag = static_cast<::android::hardware::keymaster::V4_0::Tag>(
-                android::hardware::keymaster::V4_0::KM_TAG_FBE_ICE);
+                    android::hardware::keymaster::V4_0::KM_TAG_FBE_ICE);
             param1.f.boolValue = true;
             legacyKeyGenParams.push_back(param1);
             break;
@@ -497,13 +495,13 @@ ScopedAStatus KeyMintDevice::generateKey(const std::vector<KeyParameter>& inKeyP
     }
 
     auto result = mDevice->generateKey(
-        legacyKeyGenParams, [&](V4_0_ErrorCode error, const hidl_vec<uint8_t>& keyBlob,
-                                const V4_0_KeyCharacteristics& keyCharacteristics) {
-            errorCode = convert(error);
-            out_creationResult->keyBlob = keyBlobPrefix(keyBlob, false);
-            out_creationResult->keyCharacteristics =
-                processLegacyCharacteristics(securityLevel_, inKeyParams, keyCharacteristics);
-        });
+            legacyKeyGenParams, [&](V4_0_ErrorCode error, const hidl_vec<uint8_t>& keyBlob,
+                                    const V4_0_KeyCharacteristics& keyCharacteristics) {
+                errorCode = convert(error);
+                out_creationResult->keyBlob = keyBlobPrefix(keyBlob, false);
+                out_creationResult->keyCharacteristics = processLegacyCharacteristics(
+                        securityLevel_, inKeyParams, keyCharacteristics);
+            });
     if (!result.isOk()) {
         LOG(ERROR) << __func__ << " transaction failed. " << result.description();
         return convertErrorCode(KMV1::ErrorCode::UNKNOWN_ERROR);
@@ -555,14 +553,14 @@ ScopedAStatus KeyMintDevice::importKey(const std::vector<KeyParameter>& inKeyPar
     auto legacyKeyFormat = convertKeyFormatToLegacy(in_inKeyFormat);
     KMV1::ErrorCode errorCode;
     auto result = mDevice->importKey(
-        legacyKeyGENParams, legacyKeyFormat, in_inKeyData,
-        [&](V4_0_ErrorCode error, const hidl_vec<uint8_t>& keyBlob,
-            const V4_0_KeyCharacteristics& keyCharacteristics) {
-            errorCode = convert(error);
-            out_creationResult->keyBlob = keyBlobPrefix(keyBlob, false);
-            out_creationResult->keyCharacteristics =
-                processLegacyCharacteristics(securityLevel_, inKeyParams, keyCharacteristics);
-        });
+            legacyKeyGENParams, legacyKeyFormat, in_inKeyData,
+            [&](V4_0_ErrorCode error, const hidl_vec<uint8_t>& keyBlob,
+                const V4_0_KeyCharacteristics& keyCharacteristics) {
+                errorCode = convert(error);
+                out_creationResult->keyBlob = keyBlobPrefix(keyBlob, false);
+                out_creationResult->keyCharacteristics = processLegacyCharacteristics(
+                        securityLevel_, inKeyParams, keyCharacteristics);
+            });
     if (!result.isOk()) {
         LOG(ERROR) << __func__ << " transaction failed. " << result.description();
         return convertErrorCode(KMV1::ErrorCode::UNKNOWN_ERROR);
@@ -583,33 +581,32 @@ ScopedAStatus KeyMintDevice::importKey(const std::vector<KeyParameter>& inKeyPar
     return convertErrorCode(errorCode);
 }
 
-ScopedAStatus
-KeyMintDevice::importWrappedKey(const std::vector<uint8_t>& in_inWrappedKeyData,
-                                const std::vector<uint8_t>& in_inPrefixedWrappingKeyBlob,
-                                const std::vector<uint8_t>& in_inMaskingKey,
-                                const std::vector<KeyParameter>& in_inUnwrappingParams,
-                                int64_t in_inPasswordSid, int64_t in_inBiometricSid,
-                                KeyCreationResult* out_creationResult) {
+ScopedAStatus KeyMintDevice::importWrappedKey(
+        const std::vector<uint8_t>& in_inWrappedKeyData,
+        const std::vector<uint8_t>& in_inPrefixedWrappingKeyBlob,
+        const std::vector<uint8_t>& in_inMaskingKey,
+        const std::vector<KeyParameter>& in_inUnwrappingParams, int64_t in_inPasswordSid,
+        int64_t in_inBiometricSid, KeyCreationResult* out_creationResult) {
     const std::vector<uint8_t>& wrappingKeyBlob =
-        prefixedKeyBlobRemovePrefix(in_inPrefixedWrappingKeyBlob);
+            prefixedKeyBlobRemovePrefix(in_inPrefixedWrappingKeyBlob);
     if (prefixedKeyBlobIsSoftKeyMint(in_inPrefixedWrappingKeyBlob)) {
         return softKeyMintDevice_->importWrappedKey(
-            in_inWrappedKeyData, wrappingKeyBlob, in_inMaskingKey, in_inUnwrappingParams,
-            in_inPasswordSid, in_inBiometricSid, out_creationResult);
+                in_inWrappedKeyData, wrappingKeyBlob, in_inMaskingKey, in_inUnwrappingParams,
+                in_inPasswordSid, in_inBiometricSid, out_creationResult);
     }
 
     auto legacyUnwrappingParams = convertKeyParametersToLegacy(in_inUnwrappingParams);
     KMV1::ErrorCode errorCode;
     auto result = mDevice->importWrappedKey(
-        in_inWrappedKeyData, wrappingKeyBlob, in_inMaskingKey, legacyUnwrappingParams,
-        in_inPasswordSid, in_inBiometricSid,
-        [&](V4_0_ErrorCode error, const hidl_vec<uint8_t>& keyBlob,
-            const V4_0_KeyCharacteristics& keyCharacteristics) {
-            errorCode = convert(error);
-            out_creationResult->keyBlob = keyBlobPrefix(keyBlob, false);
-            out_creationResult->keyCharacteristics =
-                processLegacyCharacteristics(securityLevel_, {}, keyCharacteristics);
-        });
+            in_inWrappedKeyData, wrappingKeyBlob, in_inMaskingKey, legacyUnwrappingParams,
+            in_inPasswordSid, in_inBiometricSid,
+            [&](V4_0_ErrorCode error, const hidl_vec<uint8_t>& keyBlob,
+                const V4_0_KeyCharacteristics& keyCharacteristics) {
+                errorCode = convert(error);
+                out_creationResult->keyBlob = keyBlobPrefix(keyBlob, false);
+                out_creationResult->keyCharacteristics =
+                        processLegacyCharacteristics(securityLevel_, {}, keyCharacteristics);
+            });
     if (!result.isOk()) {
         LOG(ERROR) << __func__ << " transaction failed. " << result.description();
         return convertErrorCode(KMV1::ErrorCode::UNKNOWN_ERROR);
@@ -633,8 +630,9 @@ ScopedAStatus KeyMintDevice::upgradeKey(const std::vector<uint8_t>& in_inKeyBlob
     V4_0_ErrorCode errorCode;
 
     if (prefixedKeyBlobIsSoftKeyMint(in_inKeyBlobToUpgrade)) {
-        auto status = softKeyMintDevice_->upgradeKey(
-            prefixedKeyBlobRemovePrefix(in_inKeyBlobToUpgrade), in_inUpgradeParams, _aidl_return);
+        auto status =
+                softKeyMintDevice_->upgradeKey(prefixedKeyBlobRemovePrefix(in_inKeyBlobToUpgrade),
+                                               in_inUpgradeParams, _aidl_return);
         if (!status.isOk()) {
             LOG(ERROR) << __func__ << " transaction failed. " << status.getDescription();
         } else {
@@ -643,12 +641,12 @@ ScopedAStatus KeyMintDevice::upgradeKey(const std::vector<uint8_t>& in_inKeyBlob
         return status;
     }
 
-    auto result =
-        mDevice->upgradeKey(prefixedKeyBlobRemovePrefix(in_inKeyBlobToUpgrade), legacyUpgradeParams,
-                            [&](V4_0_ErrorCode error, const hidl_vec<uint8_t>& upgradedKeyBlob) {
-                                errorCode = error;
-                                *_aidl_return = keyBlobPrefix(upgradedKeyBlob, false);
-                            });
+    auto result = mDevice->upgradeKey(
+            prefixedKeyBlobRemovePrefix(in_inKeyBlobToUpgrade), legacyUpgradeParams,
+            [&](V4_0_ErrorCode error, const hidl_vec<uint8_t>& upgradedKeyBlob) {
+                errorCode = error;
+                *_aidl_return = keyBlobPrefix(upgradedKeyBlob, false);
+            });
     if (!result.isOk()) {
         LOG(ERROR) << __func__ << " transaction failed. " << result.description();
         return convertErrorCode(KMV1::ErrorCode::UNKNOWN_ERROR);
@@ -682,7 +680,7 @@ ScopedAStatus KeyMintDevice::deleteAllKeys() {
 // We're not implementing this.
 ScopedAStatus KeyMintDevice::destroyAttestationIds() {
     return ScopedAStatus::fromServiceSpecificError(
-        static_cast<int32_t>(V4_0_ErrorCode::UNIMPLEMENTED));
+            static_cast<int32_t>(V4_0_ErrorCode::UNIMPLEMENTED));
 }
 
 ScopedAStatus KeyMintDevice::begin(KeyPurpose in_inPurpose,
@@ -699,7 +697,6 @@ ScopedAStatus KeyMintDevice::beginInternal(KeyPurpose in_inPurpose,
                                            const std::vector<KeyParameter>& in_inParams,
                                            const std::optional<HardwareAuthToken>& in_inAuthToken,
                                            bool useReservedSlot, BeginResult* _aidl_return) {
-
     const std::vector<uint8_t>& in_inKeyBlob = prefixedKeyBlobRemovePrefix(prefixedKeyBlob);
     if (prefixedKeyBlobIsSoftKeyMint(prefixedKeyBlob)) {
         return softKeyMintDevice_->begin(in_inPurpose, in_inKeyBlob, in_inParams, in_inAuthToken,
@@ -721,22 +718,22 @@ ScopedAStatus KeyMintDevice::beginInternal(KeyPurpose in_inPurpose,
     }
 
     auto legacyPurpose =
-        static_cast<::android::hardware::keymaster::V4_0::KeyPurpose>(in_inPurpose);
+            static_cast<::android::hardware::keymaster::V4_0::KeyPurpose>(in_inPurpose);
     auto legacyParams = convertKeyParametersToLegacy(in_inParams);
     auto legacyAuthToken = convertAuthTokenToLegacy(in_inAuthToken);
     KMV1::ErrorCode errorCode;
-    auto result =
-        mDevice->begin(legacyPurpose, in_inKeyBlob, legacyParams, legacyAuthToken,
-                       [&](V4_0_ErrorCode error, const hidl_vec<V4_0_KeyParameter>& outParams,
-                           uint64_t operationHandle) {
-                           errorCode = convert(error);
-                           if (error == V4_0_ErrorCode::OK) {
-                               _aidl_return->challenge = operationHandle;
-                               _aidl_return->params = convertKeyParametersFromLegacy(outParams);
-                               _aidl_return->operation = ndk::SharedRefBase::make<KeyMintOperation>(
-                                   mDevice, operationHandle, std::move(slot));
-                           }
-                       });
+    auto result = mDevice->begin(
+            legacyPurpose, in_inKeyBlob, legacyParams, legacyAuthToken,
+            [&](V4_0_ErrorCode error, const hidl_vec<V4_0_KeyParameter>& outParams,
+                uint64_t operationHandle) {
+                errorCode = convert(error);
+                if (error == V4_0_ErrorCode::OK) {
+                    _aidl_return->challenge = operationHandle;
+                    _aidl_return->params = convertKeyParametersFromLegacy(outParams);
+                    _aidl_return->operation = ndk::SharedRefBase::make<KeyMintOperation>(
+                            mDevice, operationHandle, std::move(slot));
+                }
+            });
     if (!result.isOk()) {
         LOG(ERROR) << __func__ << " transaction failed. " << result.description();
         errorCode = KMV1::ErrorCode::UNKNOWN_ERROR;
@@ -767,9 +764,9 @@ ScopedAStatus KeyMintDevice::earlyBootEnded() {
     }
 }
 
-ScopedAStatus
-KeyMintDevice::convertStorageKeyToEphemeral(const std::vector<uint8_t>& prefixedStorageKeyBlob,
-                                            std::vector<uint8_t>* ephemeralKeyBlob) {
+ScopedAStatus KeyMintDevice::convertStorageKeyToEphemeral(
+        const std::vector<uint8_t>& prefixedStorageKeyBlob,
+        std::vector<uint8_t>* ephemeralKeyBlob) {
     KMV1::ErrorCode km_error;
 
     /*
@@ -782,7 +779,7 @@ KeyMintDevice::convertStorageKeyToEphemeral(const std::vector<uint8_t>& prefixed
     }
 
     const std::vector<uint8_t>& storageKeyBlob =
-        prefixedKeyBlobRemovePrefix(prefixedStorageKeyBlob);
+            prefixedKeyBlobRemovePrefix(prefixedStorageKeyBlob);
 
     auto hidlCb = [&](V4_0_ErrorCode ret, const hidl_vec<uint8_t>& exportedKeyBlob) {
         km_error = convert(ret);
@@ -808,8 +805,8 @@ KeyMintDevice::convertStorageKeyToEphemeral(const std::vector<uint8_t>& prefixed
 }
 
 ScopedAStatus KeyMintDevice::getKeyCharacteristics(
-    const std::vector<uint8_t>& prefixedKeyBlob, const std::vector<uint8_t>& appId,
-    const std::vector<uint8_t>& appData, std::vector<KeyCharacteristics>* keyCharacteristics) {
+        const std::vector<uint8_t>& prefixedKeyBlob, const std::vector<uint8_t>& appId,
+        const std::vector<uint8_t>& appData, std::vector<KeyCharacteristics>* keyCharacteristics) {
     auto [strippedKeyBlob, isSoftware] = dissectPrefixedKeyBlob(prefixedKeyBlob);
     if (isSoftware) {
         return softKeyMintDevice_->getKeyCharacteristics(strippedKeyBlob, appId, appData,
@@ -817,13 +814,14 @@ ScopedAStatus KeyMintDevice::getKeyCharacteristics(
     } else {
         KMV1::ErrorCode km_error;
         auto ret = mDevice->getKeyCharacteristics(
-            strippedKeyBlob, appId, appData,
-            [&](V4_0_ErrorCode errorCode, const V4_0_KeyCharacteristics& v40KeyCharacteristics) {
-                km_error = convert(errorCode);
-                *keyCharacteristics =
-                    processLegacyCharacteristics(securityLevel_, {} /* getParams */,
-                                                 v40KeyCharacteristics, true /* kmEnforcedOnly */);
-            });
+                strippedKeyBlob, appId, appData,
+                [&](V4_0_ErrorCode errorCode,
+                    const V4_0_KeyCharacteristics& v40KeyCharacteristics) {
+                    km_error = convert(errorCode);
+                    *keyCharacteristics = processLegacyCharacteristics(
+                            securityLevel_, {} /* getParams */, v40KeyCharacteristics,
+                            true /* kmEnforcedOnly */);
+                });
 
         if (!ret.isOk()) {
             LOG(ERROR) << __func__ << " getKeyCharacteristics failed: " << ret.description();
@@ -852,7 +850,7 @@ ScopedAStatus KeyMintDevice::sendRootOfTrust(const std::vector<uint8_t>& /* root
 }
 
 ScopedAStatus KeyMintDevice::setAdditionalAttestationInfo(
-    const std::vector<KeyParameter>& /* additionalAttestationInfo */) {
+        const std::vector<KeyParameter>& /* additionalAttestationInfo */) {
     return convertErrorCode(KMV1::ErrorCode::UNIMPLEMENTED);
 }
 
@@ -864,9 +862,9 @@ ScopedAStatus KeyMintOperation::updateAad(const std::vector<uint8_t>& input,
 
     KMV1::ErrorCode errorCode;
     auto result = mDevice->update(
-        mOperationHandle, {V4_0::makeKeyParameter(V4_0::TAG_ASSOCIATED_DATA, input)}, {}, authToken,
-        verificationToken,
-        [&](V4_0_ErrorCode error, auto, auto, auto) { errorCode = convert(error); });
+            mOperationHandle, {V4_0::makeKeyParameter(V4_0::TAG_ASSOCIATED_DATA, input)}, {},
+            authToken, verificationToken,
+            [&](V4_0_ErrorCode error, auto, auto, auto) { errorCode = convert(error); });
 
     if (!result.isOk()) {
         LOG(ERROR) << __func__ << " transaction failed. " << result.description();
@@ -885,8 +883,8 @@ void KeyMintOperation::setUpdateBuffer(std::vector<uint8_t> data) {
     mUpdateBuffer = std::move(data);
 }
 
-const std::vector<uint8_t>&
-KeyMintOperation::getExtendedUpdateBuffer(const std::vector<uint8_t>& suffix) {
+const std::vector<uint8_t>& KeyMintOperation::getExtendedUpdateBuffer(
+        const std::vector<uint8_t>& suffix) {
     if (mUpdateBuffer.empty()) {
         return suffix;
     } else {
@@ -909,15 +907,15 @@ ScopedAStatus KeyMintOperation::update(const std::vector<uint8_t>& input_raw,
 
     while (inputPos < input.size() && errorCode == KMV1::ErrorCode::OK) {
         uint32_t consumed = 0;
-        auto result =
-            mDevice->update(mOperationHandle, {} /* inParams */,
-                            {input.begin() + inputPos, input.end()}, authToken, verificationToken,
-                            [&](V4_0_ErrorCode error, uint32_t inputConsumed, auto /* outParams */,
-                                const hidl_vec<uint8_t>& output) {
-                                errorCode = convert(error);
-                                out_output->insert(out_output->end(), output.begin(), output.end());
-                                consumed = inputConsumed;
-                            });
+        auto result = mDevice->update(
+                mOperationHandle, {} /* inParams */, {input.begin() + inputPos, input.end()},
+                authToken, verificationToken,
+                [&](V4_0_ErrorCode error, uint32_t inputConsumed, auto /* outParams */,
+                    const hidl_vec<uint8_t>& output) {
+                    errorCode = convert(error);
+                    out_output->insert(out_output->end(), output.begin(), output.end());
+                    consumed = inputConsumed;
+                });
 
         if (!result.isOk()) {
             LOG(ERROR) << __func__ << " transaction failed. " << result.description();
@@ -942,13 +940,13 @@ ScopedAStatus KeyMintOperation::update(const std::vector<uint8_t>& input_raw,
     return convertErrorCode(errorCode);
 }
 
-ScopedAStatus
-KeyMintOperation::finish(const std::optional<std::vector<uint8_t>>& in_input,
-                         const std::optional<std::vector<uint8_t>>& in_signature,
-                         const std::optional<HardwareAuthToken>& in_authToken,
-                         const std::optional<TimeStampToken>& in_timeStampToken,
-                         const std::optional<std::vector<uint8_t>>& in_confirmationToken,
-                         std::vector<uint8_t>* out_output) {
+ScopedAStatus KeyMintOperation::finish(
+        const std::optional<std::vector<uint8_t>>& in_input,
+        const std::optional<std::vector<uint8_t>>& in_signature,
+        const std::optional<HardwareAuthToken>& in_authToken,
+        const std::optional<TimeStampToken>& in_timeStampToken,
+        const std::optional<std::vector<uint8_t>>& in_confirmationToken,
+        std::vector<uint8_t>* out_output) {
     auto input_raw = in_input.value_or(std::vector<uint8_t>());
     auto input = getExtendedUpdateBuffer(input_raw);
     auto signature = in_signature.value_or(std::vector<uint8_t>());
@@ -962,11 +960,11 @@ KeyMintOperation::finish(const std::optional<std::vector<uint8_t>>& in_input,
 
     KMV1::ErrorCode errorCode;
     auto result = mDevice->finish(
-        mOperationHandle, inParams, input, signature, authToken, verificationToken,
-        [&](V4_0_ErrorCode error, auto /* outParams */, const hidl_vec<uint8_t>& output) {
-            errorCode = convert(error);
-            *out_output = output;
-        });
+            mOperationHandle, inParams, input, signature, authToken, verificationToken,
+            [&](V4_0_ErrorCode error, auto /* outParams */, const hidl_vec<uint8_t>& output) {
+                errorCode = convert(error);
+                *out_output = output;
+            });
 
     if (!result.isOk()) {
         LOG(ERROR) << __func__ << " transaction failed. " << result.description();
@@ -1002,13 +1000,13 @@ KeyMintOperation::~KeyMintOperation() {
 ScopedAStatus SecureClock::generateTimeStamp(int64_t in_challenge, TimeStampToken* _aidl_return) {
     KMV1::ErrorCode errorCode;
     auto result = mDevice->verifyAuthorization(
-        in_challenge, {}, V4_0_HardwareAuthToken(),
-        [&](V4_0_ErrorCode error, const V4_0_VerificationToken& token) {
-            errorCode = convert(error);
-            _aidl_return->challenge = token.challenge;
-            _aidl_return->timestamp.milliSeconds = token.timestamp;
-            _aidl_return->mac = token.mac;
-        });
+            in_challenge, {}, V4_0_HardwareAuthToken(),
+            [&](V4_0_ErrorCode error, const V4_0_VerificationToken& token) {
+                errorCode = convert(error);
+                _aidl_return->challenge = token.challenge;
+                _aidl_return->timestamp.milliSeconds = token.timestamp;
+                _aidl_return->mac = token.mac;
+            });
     if (!result.isOk()) {
         LOG(ERROR) << __func__ << " transaction failed. " << result.description();
         errorCode = KMV1::ErrorCode::UNKNOWN_ERROR;
@@ -1021,12 +1019,12 @@ ScopedAStatus SecureClock::generateTimeStamp(int64_t in_challenge, TimeStampToke
 ScopedAStatus SharedSecret::getSharedSecretParameters(SharedSecretParameters* _aidl_return) {
     KMV1::ErrorCode errorCode;
     auto result = mDevice->getHmacSharingParameters(
-        [&](V4_0_ErrorCode error, const V4_0_HmacSharingParameters& params) {
-            errorCode = convert(error);
-            _aidl_return->seed = params.seed;
-            std::copy(params.nonce.data(), params.nonce.data() + params.nonce.elementCount(),
-                      std::back_inserter(_aidl_return->nonce));
-        });
+            [&](V4_0_ErrorCode error, const V4_0_HmacSharingParameters& params) {
+                errorCode = convert(error);
+                _aidl_return->seed = params.seed;
+                std::copy(params.nonce.data(), params.nonce.data() + params.nonce.elementCount(),
+                          std::back_inserter(_aidl_return->nonce));
+            });
     if (!result.isOk()) {
         LOG(ERROR) << __func__ << " transaction failed. " << result.description();
         errorCode = KMV1::ErrorCode::UNKNOWN_ERROR;
@@ -1034,16 +1032,15 @@ ScopedAStatus SharedSecret::getSharedSecretParameters(SharedSecretParameters* _a
     return convertErrorCode(errorCode);
 }
 
-ScopedAStatus
-SharedSecret::computeSharedSecret(const std::vector<SharedSecretParameters>& in_params,
-                                  std::vector<uint8_t>* _aidl_return) {
+ScopedAStatus SharedSecret::computeSharedSecret(
+        const std::vector<SharedSecretParameters>& in_params, std::vector<uint8_t>* _aidl_return) {
     KMV1::ErrorCode errorCode;
     auto legacyParams = convertSharedSecretParametersToLegacy(in_params);
     auto result = mDevice->computeSharedHmac(
-        legacyParams, [&](V4_0_ErrorCode error, const hidl_vec<uint8_t>& sharingCheck) {
-            errorCode = convert(error);
-            *_aidl_return = sharingCheck;
-        });
+            legacyParams, [&](V4_0_ErrorCode error, const hidl_vec<uint8_t>& sharingCheck) {
+                errorCode = convert(error);
+                *_aidl_return = sharingCheck;
+            });
     if (!result.isOk()) {
         LOG(ERROR) << __func__ << " transaction failed. " << result.description();
         errorCode = KMV1::ErrorCode::UNKNOWN_ERROR;
@@ -1055,9 +1052,8 @@ SharedSecret::computeSharedSecret(const std::vector<SharedSecretParameters>& in_
 
 template <KMV1::Tag tag, KMV1::TagType type>
 static auto getParam(const std::vector<KeyParameter>& keyParams, KMV1::TypedTag<type, tag> ttag)
-    -> decltype(authorizationValue(ttag, KeyParameter())) {
+        -> decltype(authorizationValue(ttag, KeyParameter())) {
     for (const auto& p : keyParams) {
-
         if (auto v = authorizationValue(ttag, p)) {
             return v;
         }
@@ -1073,9 +1069,9 @@ static bool containsParam(const std::vector<KeyParameter>& keyParams, T ttag) {
 // Prefer the smallest.
 // If no options are found, return the first.
 template <typename T>
-static typename KMV1::TypedTag2ValueType<T>::type
-getMaximum(const std::vector<KeyParameter>& keyParams, T tag,
-           std::vector<typename KMV1::TypedTag2ValueType<T>::type> sortedOptions) {
+static typename KMV1::TypedTag2ValueType<T>::type getMaximum(
+        const std::vector<KeyParameter>& keyParams, T tag,
+        std::vector<typename KMV1::TypedTag2ValueType<T>::type> sortedOptions) {
     auto bestSoFar = sortedOptions.end();
     for (const KeyParameter& kp : keyParams) {
         if (auto value = authorizationValue(tag, kp)) {
@@ -1094,9 +1090,9 @@ getMaximum(const std::vector<KeyParameter>& keyParams, T tag,
     return *bestSoFar;
 }
 
-static std::variant<keystore::X509_Ptr, KMV1::ErrorCode>
-makeCert(::android::sp<Keymaster> mDevice, const std::vector<KeyParameter>& keyParams,
-         const std::vector<uint8_t>& keyBlob, bool isWrappedKey) {
+static std::variant<keystore::X509_Ptr, KMV1::ErrorCode> makeCert(
+        ::android::sp<Keymaster> mDevice, const std::vector<KeyParameter>& keyParams,
+        const std::vector<uint8_t>& keyBlob, bool isWrappedKey) {
     // Start generating the certificate.
     // Get public key for makeCert.
     KMV1::ErrorCode errorCode;
@@ -1108,13 +1104,14 @@ makeCert(::android::sp<Keymaster> mDevice, const std::vector<KeyParameter>& keyP
         else
             return empty_vector;
     };
-    auto result = mDevice->exportKey(
-        V4_0_KeyFormat::X509, keyBlob, unwrapBlob(getParam(keyParams, KMV1::TAG_APPLICATION_ID)),
-        unwrapBlob(getParam(keyParams, KMV1::TAG_APPLICATION_DATA)),
-        [&](V4_0_ErrorCode error, const hidl_vec<uint8_t>& keyMaterial) {
-            errorCode = convert(error);
-            key = keyMaterial;
-        });
+    auto result =
+            mDevice->exportKey(V4_0_KeyFormat::X509, keyBlob,
+                               unwrapBlob(getParam(keyParams, KMV1::TAG_APPLICATION_ID)),
+                               unwrapBlob(getParam(keyParams, KMV1::TAG_APPLICATION_DATA)),
+                               [&](V4_0_ErrorCode error, const hidl_vec<uint8_t>& keyMaterial) {
+                                   errorCode = convert(error);
+                                   key = keyMaterial;
+                               });
     if (!result.isOk()) {
         LOG(ERROR) << __func__ << " exportKey transaction failed. " << result.description();
         return KMV1::ErrorCode::UNKNOWN_ERROR;
@@ -1158,9 +1155,10 @@ makeCert(::android::sp<Keymaster> mDevice, const std::vector<KeyParameter>& keyP
         return KMV1::ErrorCode::MISSING_NOT_AFTER;
     }
 
-    auto certOrError = keystore::makeCert(
-        pkey, serial, subject, activation, expiration, false /* intentionally left blank */,
-        std::nullopt /* intentionally left blank */, std::nullopt /* intentionally left blank */);
+    auto certOrError = keystore::makeCert(pkey, serial, subject, activation, expiration,
+                                          false /* intentionally left blank */,
+                                          std::nullopt /* intentionally left blank */,
+                                          std::nullopt /* intentionally left blank */);
     if (std::holds_alternative<keystore::CertUtilsError>(certOrError)) {
         LOG(ERROR) << __func__ << ": Failed to make certificate";
         return KMV1::ErrorCode::UNKNOWN_ERROR;
@@ -1170,50 +1168,49 @@ makeCert(::android::sp<Keymaster> mDevice, const std::vector<KeyParameter>& keyP
 
 static std::variant<keystore::Algo, KMV1::ErrorCode> getKeystoreAlgorithm(Algorithm algorithm) {
     switch (algorithm) {
-    case Algorithm::RSA:
-        return keystore::Algo::RSA;
-    case Algorithm::EC:
-        return keystore::Algo::ECDSA;
-    default:
-        LOG(ERROR) << __func__ << ": This should not be called with symmetric algorithm.";
-        return KMV1::ErrorCode::UNKNOWN_ERROR;
+        case Algorithm::RSA:
+            return keystore::Algo::RSA;
+        case Algorithm::EC:
+            return keystore::Algo::ECDSA;
+        default:
+            LOG(ERROR) << __func__ << ": This should not be called with symmetric algorithm.";
+            return KMV1::ErrorCode::UNKNOWN_ERROR;
     }
 }
 
 static std::variant<keystore::Padding, KMV1::ErrorCode> getKeystorePadding(PaddingMode padding) {
     switch (padding) {
-    case PaddingMode::RSA_PKCS1_1_5_SIGN:
-        return keystore::Padding::PKCS1_5;
-    case PaddingMode::RSA_PSS:
-        return keystore::Padding::PSS;
-    default:
-        return keystore::Padding::Ignored;
+        case PaddingMode::RSA_PKCS1_1_5_SIGN:
+            return keystore::Padding::PKCS1_5;
+        case PaddingMode::RSA_PSS:
+            return keystore::Padding::PSS;
+        default:
+            return keystore::Padding::Ignored;
     }
 }
 
 static std::variant<keystore::Digest, KMV1::ErrorCode> getKeystoreDigest(Digest digest) {
     switch (digest) {
-    case Digest::SHA1:
-        return keystore::Digest::SHA1;
-    case Digest::SHA_2_224:
-        return keystore::Digest::SHA224;
-    case Digest::SHA_2_256:
-    case Digest::NONE:
-        return keystore::Digest::SHA256;
-    case Digest::SHA_2_384:
-        return keystore::Digest::SHA384;
-    case Digest::SHA_2_512:
-        return keystore::Digest::SHA512;
-    default:
-        LOG(ERROR) << __func__ << ": Unknown digest.";
-        return KMV1::ErrorCode::UNKNOWN_ERROR;
+        case Digest::SHA1:
+            return keystore::Digest::SHA1;
+        case Digest::SHA_2_224:
+            return keystore::Digest::SHA224;
+        case Digest::SHA_2_256:
+        case Digest::NONE:
+            return keystore::Digest::SHA256;
+        case Digest::SHA_2_384:
+            return keystore::Digest::SHA384;
+        case Digest::SHA_2_512:
+            return keystore::Digest::SHA512;
+        default:
+            LOG(ERROR) << __func__ << ": Unknown digest.";
+            return KMV1::ErrorCode::UNKNOWN_ERROR;
     }
 }
 
-std::optional<KMV1::ErrorCode>
-KeyMintDevice::signCertificate(const std::vector<KeyParameter>& keyParams,
-                               const std::vector<uint8_t>& prefixedKeyBlob, X509* cert) {
-
+std::optional<KMV1::ErrorCode> KeyMintDevice::signCertificate(
+        const std::vector<KeyParameter>& keyParams, const std::vector<uint8_t>& prefixedKeyBlob,
+        X509* cert) {
     auto algorithm = getParam(keyParams, KMV1::TAG_ALGORITHM);
     auto algoOrError = getKeystoreAlgorithm(*algorithm);
     if (std::holds_alternative<KMV1::ErrorCode>(algoOrError)) {
@@ -1238,37 +1235,38 @@ KeyMintDevice::signCertificate(const std::vector<KeyParameter>& keyParams,
 
     KMV1::ErrorCode errorCode = KMV1::ErrorCode::OK;
     auto error = keystore::signCertWith(
-        &*cert,
-        [&](const uint8_t* data, size_t len) {
-            std::vector<uint8_t> dataVec(data, data + len);
-            std::vector<KeyParameter> kps = {
-                KMV1::makeKeyParameter(KMV1::TAG_DIGEST, origDigest),
-            };
-            if (algorithm == KMV1::Algorithm::RSA) {
-                kps.push_back(KMV1::makeKeyParameter(KMV1::TAG_PADDING, origPadding));
-            }
-            BeginResult beginResult;
-            auto error = beginInternal(KeyPurpose::SIGN, prefixedKeyBlob, kps, HardwareAuthToken(),
-                                       true /* useReservedSlot */, &beginResult);
-            if (!error.isOk()) {
-                errorCode = toErrorCode(error);
-                return std::vector<uint8_t>();
-            }
+            &*cert,
+            [&](const uint8_t* data, size_t len) {
+                std::vector<uint8_t> dataVec(data, data + len);
+                std::vector<KeyParameter> kps = {
+                        KMV1::makeKeyParameter(KMV1::TAG_DIGEST, origDigest),
+                };
+                if (algorithm == KMV1::Algorithm::RSA) {
+                    kps.push_back(KMV1::makeKeyParameter(KMV1::TAG_PADDING, origPadding));
+                }
+                BeginResult beginResult;
+                auto error =
+                        beginInternal(KeyPurpose::SIGN, prefixedKeyBlob, kps, HardwareAuthToken(),
+                                      true /* useReservedSlot */, &beginResult);
+                if (!error.isOk()) {
+                    errorCode = toErrorCode(error);
+                    return std::vector<uint8_t>();
+                }
 
-            std::vector<uint8_t> result;
-            error = beginResult.operation->finish(dataVec,                     //
-                                                  {} /* signature */,          //
-                                                  {} /* authToken */,          //
-                                                  {} /* timestampToken */,     //
-                                                  {} /* confirmationToken */,  //
-                                                  &result);
-            if (!error.isOk()) {
-                errorCode = toErrorCode(error);
-                return std::vector<uint8_t>();
-            }
-            return result;
-        },
-        algo, padding, digest);
+                std::vector<uint8_t> result;
+                error = beginResult.operation->finish(dataVec,                     //
+                                                      {} /* signature */,          //
+                                                      {} /* authToken */,          //
+                                                      {} /* timestampToken */,     //
+                                                      {} /* confirmationToken */,  //
+                                                      &result);
+                if (!error.isOk()) {
+                    errorCode = toErrorCode(error);
+                    return std::vector<uint8_t>();
+                }
+                return result;
+            },
+            algo, padding, digest);
     if (error) {
         LOG(ERROR) << __func__
                    << ": signCertWith failed. (Callback diagnosed: " << toString(errorCode) << ")";
@@ -1280,9 +1278,9 @@ KeyMintDevice::signCertificate(const std::vector<KeyParameter>& keyParams,
     return std::nullopt;
 }
 
-std::variant<std::vector<Certificate>, KMV1::ErrorCode>
-KeyMintDevice::getCertificate(const std::vector<KeyParameter>& keyParams,
-                              const std::vector<uint8_t>& prefixedKeyBlob, bool isWrappedKey) {
+std::variant<std::vector<Certificate>, KMV1::ErrorCode> KeyMintDevice::getCertificate(
+        const std::vector<KeyParameter>& keyParams, const std::vector<uint8_t>& prefixedKeyBlob,
+        bool isWrappedKey) {
     const std::vector<uint8_t>& keyBlob = prefixedKeyBlobRemovePrefix(prefixedKeyBlob);
 
     // There are no certificates for symmetric keys.
@@ -1292,11 +1290,11 @@ KeyMintDevice::getCertificate(const std::vector<KeyParameter>& keyParams,
         return KMV1::ErrorCode::UNKNOWN_ERROR;
     }
     switch (*algorithm) {
-    case Algorithm::RSA:
-    case Algorithm::EC:
-        break;
-    default:
-        return KMV1::ErrorCode::OK;
+        case Algorithm::RSA:
+        case Algorithm::EC:
+            break;
+        default:
+            return KMV1::ErrorCode::OK;
     }
 
     // If attestation was requested, call and use attestKey.
@@ -1305,15 +1303,15 @@ KeyMintDevice::getCertificate(const std::vector<KeyParameter>& keyParams,
         std::vector<Certificate> certs;
         KMV1::ErrorCode errorCode = KMV1::ErrorCode::OK;
         auto result = mDevice->attestKey(
-            keyBlob, legacyParams,
-            [&](V4_0::ErrorCode error, const hidl_vec<hidl_vec<uint8_t>>& certChain) {
-                errorCode = convert(error);
-                for (const auto& cert : certChain) {
-                    Certificate certificate;
-                    certificate.encodedCertificate = cert;
-                    certs.push_back(certificate);
-                }
-            });
+                keyBlob, legacyParams,
+                [&](V4_0::ErrorCode error, const hidl_vec<hidl_vec<uint8_t>>& certChain) {
+                    errorCode = convert(error);
+                    for (const auto& cert : certChain) {
+                        Certificate certificate;
+                        certificate.encodedCertificate = cert;
+                        certs.push_back(certificate);
+                    }
+                });
         if (!result.isOk()) {
             LOG(ERROR) << __func__ << ": Call to attestKey failed.";
             return KMV1::ErrorCode::UNKNOWN_ERROR;
@@ -1340,12 +1338,12 @@ KeyMintDevice::getCertificate(const std::vector<KeyParameter>& keyParams,
 
     // Signing
     auto canSelfSign =
-        std::find_if(keyParams.begin(), keyParams.end(), [&](const KeyParameter& kp) {
-            if (auto v = KMV1::authorizationValue(KMV1::TAG_PURPOSE, kp)) {
-                return *v == KeyPurpose::SIGN;
-            }
-            return false;
-        }) != keyParams.end();
+            std::find_if(keyParams.begin(), keyParams.end(), [&](const KeyParameter& kp) {
+                if (auto v = KMV1::authorizationValue(KMV1::TAG_PURPOSE, kp)) {
+                    return *v == KeyPurpose::SIGN;
+                }
+                return false;
+            }) != keyParams.end();
     auto noAuthRequired = containsParam(keyParams, KMV1::TAG_NO_AUTH_REQUIRED);
     // If we cannot sign because of purpose or authorization requirement,
     if (!(canSelfSign && noAuthRequired)
@@ -1372,7 +1370,7 @@ KeyMintDevice::getCertificate(const std::vector<KeyParameter>& keyParams,
     }
 
     Certificate certificate{.encodedCertificate =
-                                std::get<std::vector<uint8_t>>(encodedCertOrError)};
+                                    std::get<std::vector<uint8_t>>(encodedCertOrError)};
     std::vector certificates = {certificate};
     return certificates;
 }
@@ -1391,12 +1389,13 @@ using keymasterNs::SecurityLevel;
 using ::android::sp;
 using keymasterNs::support::Keymaster;
 
-template <typename T, size_t count> class Devices : public std::array<T, count> {
+template <typename T, size_t count>
+class Devices : public std::array<T, count> {
   public:
     T& operator[](SecurityLevel secLevel) {
         static_assert(uint32_t(SecurityLevel::SOFTWARE) == 0 &&
-                          uint32_t(SecurityLevel::TRUSTED_ENVIRONMENT) == 1 &&
-                          uint32_t(SecurityLevel::STRONGBOX) == 2,
+                              uint32_t(SecurityLevel::TRUSTED_ENVIRONMENT) == 1 &&
+                              uint32_t(SecurityLevel::STRONGBOX) == 2,
                       "Numeric values of security levels have changed");
         return std::array<T, count>::at(static_cast<uint32_t>(secLevel));
     }
@@ -1421,47 +1420,48 @@ template <typename Wrapper>
 KeymasterDevices enumerateKeymasterDevices(IServiceManager* serviceManager) {
     KeymasterDevices result;
     serviceManager->listManifestByInterface(
-        Wrapper::WrappedIKeymasterDevice::descriptor, [&](const hidl_vec<hidl_string>& names) {
-            auto try_get_device = [&](const auto& name, bool fail_silent) {
-                auto device = Wrapper::WrappedIKeymasterDevice::getService(name);
-                if (fail_silent && !device) return;
-                CHECK(device) << "Failed to get service for \""
-                              << Wrapper::WrappedIKeymasterDevice::descriptor
-                              << "\" with interface name \"" << name << "\"";
+            Wrapper::WrappedIKeymasterDevice::descriptor, [&](const hidl_vec<hidl_string>& names) {
+                auto try_get_device = [&](const auto& name, bool fail_silent) {
+                    auto device = Wrapper::WrappedIKeymasterDevice::getService(name);
+                    if (fail_silent && !device) return;
+                    CHECK(device) << "Failed to get service for \""
+                                  << Wrapper::WrappedIKeymasterDevice::descriptor
+                                  << "\" with interface name \"" << name << "\"";
 
-                sp<Keymaster> kmDevice(new Wrapper(device, name));
-                auto halVersion = kmDevice->halVersion();
-                SecurityLevel securityLevel = halVersion.securityLevel;
-                LOG(INFO) << "found " << Wrapper::WrappedIKeymasterDevice::descriptor
-                          << " with interface name " << name << " and seclevel "
-                          << toString(securityLevel);
-                CHECK(static_cast<uint32_t>(securityLevel) < result.size())
-                    << "Security level of \"" << Wrapper::WrappedIKeymasterDevice::descriptor
-                    << "\" with interface name \"" << name << "\" out of range";
-                auto& deviceSlot = result[securityLevel];
-                if (deviceSlot) {
-                    if (!fail_silent) {
-                        LOG(WARNING) << "Implementation of \""
-                                     << Wrapper::WrappedIKeymasterDevice::descriptor
-                                     << "\" with interface name \"" << name
-                                     << "\" and security level: " << toString(securityLevel)
-                                     << " Masked by other implementation of Keymaster";
+                    sp<Keymaster> kmDevice(new Wrapper(device, name));
+                    auto halVersion = kmDevice->halVersion();
+                    SecurityLevel securityLevel = halVersion.securityLevel;
+                    LOG(INFO) << "found " << Wrapper::WrappedIKeymasterDevice::descriptor
+                              << " with interface name " << name << " and seclevel "
+                              << toString(securityLevel);
+                    CHECK(static_cast<uint32_t>(securityLevel) < result.size())
+                            << "Security level of \""
+                            << Wrapper::WrappedIKeymasterDevice::descriptor
+                            << "\" with interface name \"" << name << "\" out of range";
+                    auto& deviceSlot = result[securityLevel];
+                    if (deviceSlot) {
+                        if (!fail_silent) {
+                            LOG(WARNING) << "Implementation of \""
+                                         << Wrapper::WrappedIKeymasterDevice::descriptor
+                                         << "\" with interface name \"" << name
+                                         << "\" and security level: " << toString(securityLevel)
+                                         << " Masked by other implementation of Keymaster";
+                        }
+                    } else {
+                        deviceSlot = kmDevice;
                     }
-                } else {
-                    deviceSlot = kmDevice;
+                };
+                bool has_default = false;
+                for (auto& n : names) {
+                    try_get_device(n, false);
+                    if (n == "default") has_default = true;
                 }
-            };
-            bool has_default = false;
-            for (auto& n : names) {
-                try_get_device(n, false);
-                if (n == "default") has_default = true;
-            }
-            // Make sure that we always check the default device. If we enumerate only what is
-            // known to hwservicemanager, we miss a possible passthrough HAL.
-            if (!has_default) {
-                try_get_device("default", true /* fail_silent */);
-            }
-        });
+                // Make sure that we always check the default device. If we enumerate only what is
+                // known to hwservicemanager, we miss a possible passthrough HAL.
+                if (!has_default) {
+                    try_get_device("default", true /* fail_silent */);
+                }
+            });
     return result;
 }
 
@@ -1496,7 +1496,8 @@ void KeyMintDevice::setNumFreeSlots(uint8_t numFreeSlots) {
 // Constructors and helpers.
 
 KeyMintDevice::KeyMintDevice(sp<Keymaster> device, KeyMintSecurityLevel securityLevel)
-    : mDevice(device), mOperationSlots(std::make_shared<OperationSlotManager>()),
+    : mDevice(device),
+      mOperationSlots(std::make_shared<OperationSlotManager>()),
       securityLevel_(securityLevel) {
     if (securityLevel == KeyMintSecurityLevel::STRONGBOX) {
         setNumFreeSlots(3);
@@ -1518,12 +1519,12 @@ sp<Keymaster> getDevice(KeyMintSecurityLevel securityLevel) {
         sbDevice = devices[V4_0::SecurityLevel::STRONGBOX];
     }
     switch (securityLevel) {
-    case KeyMintSecurityLevel::TRUSTED_ENVIRONMENT:
-        return teeDevice;
-    case KeyMintSecurityLevel::STRONGBOX:
-        return sbDevice;
-    default:
-        return {};
+        case KeyMintSecurityLevel::TRUSTED_ENVIRONMENT:
+            return teeDevice;
+        case KeyMintSecurityLevel::STRONGBOX:
+            return sbDevice;
+        default:
+            return {};
     }
 }
 
@@ -1537,16 +1538,16 @@ std::shared_ptr<IKeyMintDevice> getSoftwareKeymintDevice() {
     return swDevice;
 }
 
-std::shared_ptr<KeyMintDevice>
-KeyMintDevice::getWrappedKeymasterDevice(KeyMintSecurityLevel securityLevel) {
+std::shared_ptr<KeyMintDevice> KeyMintDevice::getWrappedKeymasterDevice(
+        KeyMintSecurityLevel securityLevel) {
     if (auto dev = getDevice(securityLevel)) {
         return ndk::SharedRefBase::make<KeyMintDevice>(std::move(dev), securityLevel);
     }
     return {};
 }
 
-std::shared_ptr<IKeyMintDevice>
-KeyMintDevice::createKeyMintDevice(KeyMintSecurityLevel securityLevel) {
+std::shared_ptr<IKeyMintDevice> KeyMintDevice::createKeyMintDevice(
+        KeyMintSecurityLevel securityLevel) {
     if (securityLevel == KeyMintSecurityLevel::SOFTWARE) {
         return getSoftwareKeymintDevice();
     } else {
@@ -1570,9 +1571,8 @@ std::shared_ptr<SecureClock> SecureClock::createSecureClock(KeyMintSecurityLevel
     return ndk::SharedRefBase::make<SecureClock>(std::move(device));
 }
 
-ScopedAStatus
-KeystoreCompatService::getKeyMintDevice(KeyMintSecurityLevel in_securityLevel,
-                                        std::shared_ptr<IKeyMintDevice>* _aidl_return) {
+ScopedAStatus KeystoreCompatService::getKeyMintDevice(
+        KeyMintSecurityLevel in_securityLevel, std::shared_ptr<IKeyMintDevice>* _aidl_return) {
     LOG(INFO) << "KeystoreCompatService::getKeyMintDevice(" << toString(in_securityLevel) << ")";
     auto i = mDeviceCache.find(in_securityLevel);
     if (i == mDeviceCache.end()) {

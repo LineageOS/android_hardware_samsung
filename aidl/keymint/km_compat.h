@@ -83,8 +83,8 @@ class OperationSlotManager {
 
   public:
     void setNumFreeSlots(uint8_t numFreeSlots);
-    static std::optional<OperationSlot>
-    claimSlot(std::shared_ptr<OperationSlotManager> operationSlots);
+    static std::optional<OperationSlot> claimSlot(
+            std::shared_ptr<OperationSlotManager> operationSlots);
     static OperationSlot claimReservedSlot(std::shared_ptr<OperationSlotManager> operationSlots);
     void freeSlot();
 };
@@ -97,8 +97,8 @@ class KeyMintDevice : public aidl::android::hardware::security::keymint::BnKeyMi
   public:
     explicit KeyMintDevice(::android::sp<Keymaster>, KeyMintSecurityLevel);
     static std::shared_ptr<IKeyMintDevice> createKeyMintDevice(KeyMintSecurityLevel securityLevel);
-    static std::shared_ptr<KeyMintDevice>
-    getWrappedKeymasterDevice(KeyMintSecurityLevel securityLevel);
+    static std::shared_ptr<KeyMintDevice> getWrappedKeymasterDevice(
+            KeyMintSecurityLevel securityLevel);
 
     ScopedAStatus getHardwareInfo(KeyMintHardwareInfo* _aidl_return) override;
     ScopedAStatus addRngEntropy(const std::vector<uint8_t>& in_data) override;
@@ -137,24 +137,24 @@ class KeyMintDevice : public aidl::android::hardware::security::keymint::BnKeyMi
     ScopedAStatus convertStorageKeyToEphemeral(const std::vector<uint8_t>& storageKeyBlob,
                                                std::vector<uint8_t>* ephemeralKeyBlob) override;
 
-    ScopedAStatus
-    getKeyCharacteristics(const std::vector<uint8_t>& storageKeyBlob,
-                          const std::vector<uint8_t>& appId, const std::vector<uint8_t>& appData,
-                          std::vector<KeyCharacteristics>* keyCharacteristics) override;
+    ScopedAStatus getKeyCharacteristics(
+            const std::vector<uint8_t>& storageKeyBlob, const std::vector<uint8_t>& appId,
+            const std::vector<uint8_t>& appData,
+            std::vector<KeyCharacteristics>* keyCharacteristics) override;
 
     ScopedAStatus getRootOfTrustChallenge(std::array<uint8_t, 16>* challenge);
     ScopedAStatus getRootOfTrust(const std::array<uint8_t, 16>& challenge,
                                  std::vector<uint8_t>* rootOfTrust);
     ScopedAStatus sendRootOfTrust(const std::vector<uint8_t>& rootOfTrust);
 
-    ScopedAStatus
-    setAdditionalAttestationInfo(const std::vector<KeyParameter>& additionalAttestationInfo);
+    ScopedAStatus setAdditionalAttestationInfo(
+            const std::vector<KeyParameter>& additionalAttestationInfo);
 
     // These are public to allow testing code to use them directly.
     // This class should not be used publicly anyway.
-    std::variant<std::vector<Certificate>, KMV1_ErrorCode>
-    getCertificate(const std::vector<KeyParameter>& keyParams, const std::vector<uint8_t>& keyBlob,
-                   bool isWrappedKey = false);
+    std::variant<std::vector<Certificate>, KMV1_ErrorCode> getCertificate(
+            const std::vector<KeyParameter>& keyParams, const std::vector<uint8_t>& keyBlob,
+            bool isWrappedKey = false);
 
     void setNumFreeSlots(uint8_t numFreeSlots);
 
