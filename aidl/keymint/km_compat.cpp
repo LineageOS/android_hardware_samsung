@@ -626,11 +626,18 @@ ScopedAStatus KeyMintDevice::upgradeKey(const std::vector<uint8_t>& in_inKeyBlob
         return status;
     }
 
+    const std::vector<uint8_t>& keyBlob = prefixedKeyBlobRemovePrefix(in_inKeyBlobToUpgrade);
     auto result = mDevice->upgradeKey(
-            prefixedKeyBlobRemovePrefix(in_inKeyBlobToUpgrade), legacyUpgradeParams,
+            keyBlob, legacyUpgradeParams,
             [&](V4_0_ErrorCode error, const hidl_vec<uint8_t>& upgradedKeyBlob) {
                 errorCode = error;
-                *_aidl_return = keyBlobPrefix(upgradedKeyBlob, false);
+                // Keymaster returns an empty blob if no upgrade was needed, but
+                // keystore2 persists whatever is returned here. Hand back the
+                // original key instead of a bare prefix.
+                *_aidl_return = keyBlobPrefix(upgradedKeyBlob.size() > 0
+                                                      ? std::vector<uint8_t>(upgradedKeyBlob)
+                                                      : keyBlob,
+                                              false);
             });
     if (!result.isOk()) {
         LOG(ERROR) << __func__ << " transaction failed. " << result.description();
