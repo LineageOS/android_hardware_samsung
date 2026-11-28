@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2021-2022 The LineageOS Project
+ * SPDX-FileCopyrightText: 2021-2026 The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -16,6 +16,8 @@ import android.content.IntentFilter;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.util.Log;
+
+import org.lineageos.spenactions.settings.SettingsUtils;
 
 import vendor.samsung.hardware.spen.ISPen;
 
@@ -34,7 +36,8 @@ public class SPenConnectionManager extends BroadcastReceiver {
         mSPenHAL = ISPen.Stub.asInterface(ServiceManager.waitForDeclaredService(
                 ISPen.DESCRIPTOR + "/default"));
 
-        context.registerReceiver(this, new IntentFilter(BluetoothDevice.ACTION_PAIRING_REQUEST));
+        // Pairing is done by the Lineage accessories service, connect once the S Pen is bonded
+        context.registerReceiver(this, new IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED));
     }
 
     public void connect() throws RemoteException {
@@ -43,9 +46,6 @@ public class SPenConnectionManager extends BroadcastReceiver {
 
         BluetoothManager btManager = mContext.getSystemService(BluetoothManager.class);
         BluetoothAdapter btAdapter = btManager.getAdapter();
-        if (!btAdapter.isEnabled()) {
-            btAdapter.enable();
-        }
 
         // Try to reset the pen if HAL fails to retrieve its MAC address
         if (mCurrentBleSpenAddr.startsWith("00:00:00:00:00:00")) {
@@ -58,6 +58,11 @@ public class SPenConnectionManager extends BroadcastReceiver {
 
         if (!mSPenHAL.isCharging()) {
             mSPenHAL.setCharging(true);
+        }
+
+        if (mSpen.getBondState() != BluetoothDevice.BOND_BONDED) {
+            Log.i(LOG_TAG, "Waiting for S Pen to be bonded");
+            return;
         }
 
         // The link may be up without our client, e.g. reconnected by the stack after Bluetooth
@@ -109,10 +114,28 @@ public class SPenConnectionManager extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+        int state = intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR);
 
-        if (mSpen != null && mSpen.getAddress().equals(device.getAddress())) {
-            device.setPairingConfirmation(true);
-            abortBroadcast(); // Prevent Settings from receiving the broadcast message
+        if (mSpen == null || device == null || !mSpen.getAddress().equals(device.getAddress())) {
+            return;
+        }
+
+        if (state == BluetoothDevice.BOND_NONE) {
+            // Unpairing drops the connection before the bond is gone, so the reconnect still went
+            // ahead. Cancel it, or the S Pen starts pairing on its own.
+            if (mGatt != null) {
+                Log.i(LOG_TAG, "S Pen unbonded, closing GATT");
+                mGatt.disconnect();
+                mGatt.close();
+                mGatt = null;
+            }
+        } else if (state == BluetoothDevice.BOND_BONDED
+                && SettingsUtils.isEnabled(context, SettingsUtils.SPEN_BLUETOOTH_ENABLE, false)) {
+            try {
+                connect();
+            } catch (RemoteException ex) {
+                ex.printStackTrace();
+            }
         }
     }
 
