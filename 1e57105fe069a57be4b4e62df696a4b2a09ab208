@@ -16,6 +16,24 @@
       "message": "```suggestion\n    srcs: [\"vendor/**/*.aidl\"],\n```",
       "revId": "1e57105fe069a57be4b4e62df696a4b2a09ab208",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ebbaed38_f45ce2c9",
+        "filename": "interfaces/biometrics/fingerprint/aidl/Android.bp",
+        "patchSetId": 1
+      },
+      "lineNbr": 8,
+      "author": {
+        "id": 13648
+      },
+      "writtenOn": "2026-11-28T14:31:15Z",
+      "side": 1,
+      "message": "Fine as is.",
+      "parentUuid": "4473e020_8b26abee",
+      "revId": "1e57105fe069a57be4b4e62df696a4b2a09ab208",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
