@@ -103,11 +103,15 @@ SamsungSPen::SamsungSPen() : mInputFd(openInput()), mStopFd(eventfd(0, EFD_CLOEX
             .isPersistent = true,
             .displayName = "S Pen",
             .supportsToggling = false,
-            .supportsBatteryQuerying = false,
+            .supportsBatteryQuerying = true,
             .isCharging = false,
             .dataLink = std::nullopt,
     };
     mAccessoryStatus = AccessoryStatus::ENABLED;
+    mBatteryInfo = {
+            .status = BatteryStatus::UNKNOWN,
+            .levelPercentage = BatteryInfo::BATTERY_LEVEL_UNKNOWN,
+    };
 
     std::lock_guard lock(mMutex);
 
@@ -128,6 +132,11 @@ SamsungSPen::~SamsungSPen() {
 
 ::ndk::ScopedAStatus SamsungSPen::setEnabled(bool /*enabled*/) {
     return ::ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
+}
+
+void SamsungSPen::setBatteryLevel(int32_t level) {
+    std::lock_guard lock(mMutex);
+    updateBatteryLocked(level);
 }
 
 void SamsungSPen::inputThread() {
@@ -189,6 +198,36 @@ void SamsungSPen::updateLocked(bool isAttached, const std::optional<std::string>
     LOG(INFO) << "S Pen " << (isAttached ? "attached" : "detached")
               << (mAccessoryInfo.dataLink ? ", address " + mAccessoryInfo.dataLink->id : "");
     onAccessoryInfoUpdated();
+
+    // The charging status follows the attach state
+    updateBatteryLocked(mBatteryInfo.levelPercentage);
+}
+
+void SamsungSPen::updateBatteryLocked(int32_t level) {
+    BatteryInfo batteryInfo = {
+            .status = BatteryStatus::UNKNOWN,
+            .levelPercentage = BatteryInfo::BATTERY_LEVEL_UNKNOWN,
+    };
+    if (level >= 0 && level <= 100) {
+        batteryInfo.levelPercentage = level;
+        if (!mAccessoryInfo.isCharging) {
+            batteryInfo.status = BatteryStatus::DISCHARGING;
+        } else if (level < 100) {
+            batteryInfo.status = BatteryStatus::CHARGING;
+        } else {
+            batteryInfo.status = BatteryStatus::NOT_CHARGING;
+        }
+    }
+
+    if (batteryInfo.status == mBatteryInfo.status &&
+        batteryInfo.levelPercentage == mBatteryInfo.levelPercentage) {
+        return;
+    }
+
+    mBatteryInfo = batteryInfo;
+    LOG(INFO) << "S Pen battery level " << mBatteryInfo.levelPercentage << ", status "
+              << toString(mBatteryInfo.status);
+    onBatteryInfoUpdated();
 }
 
 }  // namespace accessories
