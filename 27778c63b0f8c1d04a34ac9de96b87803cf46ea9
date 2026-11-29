@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e08be9ea_3c5f6685",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 12
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 35850
+      },
+      "writtenOn": "2026-11-29T12:54:09Z",
+      "side": 1,
+      "message": "Chain kills b0s even without changing anything in the device tree.",
+      "revId": "27778c63b0f8c1d04a34ac9de96b87803cf46ea9",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
