@@ -1,4 +1,54 @@
 hidl_package_root {
-    name: "vendor.samsung.hardware",
+    name: "vendor.samsung",
+    path: "hardware/samsung/interfaces/samsung",
     use_current: true,
+}
+
+aidl_interface {
+    name: "vendor.samsung.hardware.radio.network",
+    vendor_available: true,
+    local_include_dir: "aidl",
+    srcs: ["aidl/vendor/samsung/hardware/radio/network/*.aidl"],
+    stability: "vintf",
+    owner: "samsung",
+
+    backend: {
+        cpp: {
+            enabled: true,
+        },
+        java: {
+            sdk_version: "module_current",
+        },
+    },
+    versions_with_info: [
+        {
+            version: "1",
+            imports: [],
+        },
+    ],
+}
+
+aidl_interface {
+    name: "vendor.samsung.hardware.spen",
+    vendor_available: true,
+    local_include_dir: "aidl",
+    srcs: ["aidl/vendor/samsung/hardware/spen/*.aidl"],
+    stability: "vintf",
+    owner: "samsung",
+
+    backend: {
+        java: {
+            platform_apis: true,
+        },
+    },
+    versions_with_info: [
+        {
+            version: "1",
+            imports: [],
+        },
+        {
+            version: "2",
+            imports: [],
+        },
+    ],
 }
