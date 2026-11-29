@@ -51,6 +51,24 @@
       "message": "What should be needed to get rid of the Java app?",
       "revId": "96a1b128541337d9b2c863e56a3621d087dba2ed",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e7a36e1f_764d5858",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 5
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 13648
+      },
+      "writtenOn": "2026-11-29T22:47:21Z",
+      "side": 1,
+      "message": "This app supports Samsung\u0027s air gestures.",
+      "parentUuid": "8f82ef82_f1a62858",
+      "revId": "96a1b128541337d9b2c863e56a3621d087dba2ed",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
