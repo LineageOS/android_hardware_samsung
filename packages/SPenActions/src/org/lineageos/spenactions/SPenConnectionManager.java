@@ -80,7 +80,24 @@ public class SPenConnectionManager extends BroadcastReceiver {
         if (mGatt == gatt) {
             mGatt = null;
         }
+        setBatteryLevel(-1);
         connect();
+    }
+
+    public void setBatteryLevel(int level) {
+        try {
+            mSPenHAL.setBatteryLevel(level);
+        } catch (RemoteException ex) {
+            ex.printStackTrace();
+        }
+    }
+
+    public void setFirmwareVersion(String version) {
+        try {
+            mSPenHAL.setFirmwareVersion(version);
+        } catch (RemoteException ex) {
+            ex.printStackTrace();
+        }
     }
 
     public void disconnect() throws RemoteException {
@@ -94,6 +111,7 @@ public class SPenConnectionManager extends BroadcastReceiver {
         }
 
         mSPenHAL.setCharging(false);
+        setBatteryLevel(-1);
     }
 
     @Override

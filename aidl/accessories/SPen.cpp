@@ -3,9 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-#define LOG_TAG "vendor.samsung.hardware.spen-service"
-
 #include <fstream>
+#include <utility>
 
 #include "SPen.h"
 
@@ -33,7 +32,10 @@ static T get(const std::string& path, const T& def) {
     return file.fail() ? def : result;
 }
 
-SPen::SPen() {}
+SPen::SPen(BatteryLevelCallback onBatteryLevelChanged,
+           FirmwareVersionCallback onFirmwareVersionChanged)
+    : mOnBatteryLevelChanged(std::move(onBatteryLevelChanged)),
+      mOnFirmwareVersionChanged(std::move(onFirmwareVersionChanged)) {}
 
 ndk::ScopedAStatus SPen::setCharging(bool in_charging, bool* _aidl_return) {
     set(SYSFS_CHARGING_NODE, in_charging ? 1 : 0);
@@ -62,6 +64,18 @@ ndk::ScopedAStatus SPen::setMACAddress(const std::string& in_mac) {
     if (get(SPEN_ADDR_PATH_VENDOR, std::string(SPEN_ADDR_DEFAULT)) != in_mac) {
         set(SPEN_ADDR_PATH_VENDOR, in_mac);
     }
+
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus SPen::setBatteryLevel(int32_t in_level) {
+    mOnBatteryLevelChanged(in_level);
+
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus SPen::setFirmwareVersion(const std::string& in_version) {
+    mOnFirmwareVersionChanged(in_version);
 
     return ndk::ScopedAStatus::ok();
 }
