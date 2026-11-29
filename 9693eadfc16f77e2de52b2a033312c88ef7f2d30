@@ -16,6 +16,24 @@
       "message": "Why though?",
       "revId": "9693eadfc16f77e2de52b2a033312c88ef7f2d30",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "9410c0c8_081a0436",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 13648
+      },
+      "writtenOn": "2026-11-29T18:32:40Z",
+      "side": 1,
+      "message": "Because I want to have the same structure as hw/oplus.",
+      "parentUuid": "20bbd451_7ec13132",
+      "revId": "9693eadfc16f77e2de52b2a033312c88ef7f2d30",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
