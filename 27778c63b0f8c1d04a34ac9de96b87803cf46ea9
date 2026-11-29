@@ -16,6 +16,24 @@
       "message": "Chain kills b0s even without changing anything in the device tree.",
       "revId": "27778c63b0f8c1d04a34ac9de96b87803cf46ea9",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b826a64a_d8b1f594",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 12
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 13648
+      },
+      "writtenOn": "2026-11-29T13:30:56Z",
+      "side": 1,
+      "message": "Maybe because of the revert commit?",
+      "parentUuid": "e08be9ea_3c5f6685",
+      "revId": "27778c63b0f8c1d04a34ac9de96b87803cf46ea9",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
