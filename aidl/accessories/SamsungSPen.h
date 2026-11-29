@@ -26,9 +26,16 @@ class SamsungSPen : public Accessory {
 
     ::ndk::ScopedAStatus setEnabled(bool enabled) override;
 
+    // Reported by SPenActions through ISPen, -1 if unknown
+    void setBatteryLevel(int32_t level);
+
+    // Reported by SPenActions through ISPen
+    void setFirmwareVersion(const std::string& version);
+
   private:
     void inputThread();
     void updateLocked(bool isAttached, const std::optional<std::string>& address);
+    void updateBatteryLocked(int32_t level);
 
     std::mutex mMutex;
     ::android::base::unique_fd mInputFd;

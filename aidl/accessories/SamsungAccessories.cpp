@@ -5,15 +5,13 @@
 
 #include "SamsungAccessories.h"
 
-#include "SamsungSPen.h"
-
 namespace aidl {
 namespace vendor {
 namespace lineage {
 namespace accessories {
 
-SamsungAccessories::SamsungAccessories() {
-    addAccessory(::ndk::SharedRefBase::make<SamsungSPen>());
+SamsungAccessories::SamsungAccessories() : mSPen(::ndk::SharedRefBase::make<SamsungSPen>()) {
+    addAccessory(mSPen);
 }
 
 }  // namespace accessories
