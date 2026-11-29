@@ -70,6 +70,24 @@
       "parentUuid": "b340de55_9e258fe8",
       "revId": "9693eadfc16f77e2de52b2a033312c88ef7f2d30",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "53d03384_860a462f",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 34207
+      },
+      "writtenOn": "2026-11-29T19:09:43Z",
+      "side": 1,
+      "message": "That\u0027s the point.",
+      "parentUuid": "4e32a8af_1c27e83e",
+      "revId": "9693eadfc16f77e2de52b2a033312c88ef7f2d30",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
