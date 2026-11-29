@@ -34,6 +34,23 @@
       "parentUuid": "827e4e2a_93cb666f",
       "revId": "96a1b128541337d9b2c863e56a3621d087dba2ed",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "8f82ef82_f1a62858",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 5
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 25732
+      },
+      "writtenOn": "2026-11-29T22:36:22Z",
+      "side": 1,
+      "message": "What should be needed to get rid of the Java app?",
+      "revId": "96a1b128541337d9b2c863e56a3621d087dba2ed",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
