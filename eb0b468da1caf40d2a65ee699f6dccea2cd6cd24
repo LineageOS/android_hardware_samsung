@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "cb6b0cbe_cc50b97e",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 13648
+      },
+      "writtenOn": "2026-11-29T17:59:38Z",
+      "side": 1,
+      "message": "Hold this, I want to restructure the entire dir to be inline with hardware/oplus.",
+      "revId": "eb0b468da1caf40d2a65ee699f6dccea2cd6cd24",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
