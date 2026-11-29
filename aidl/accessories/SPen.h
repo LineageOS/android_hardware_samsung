@@ -7,6 +7,9 @@
 
 #include <aidl/vendor/samsung/hardware/spen/BnSPen.h>
 
+#include <functional>
+#include <string>
+
 namespace aidl {
 namespace vendor {
 namespace samsung {
@@ -22,12 +25,22 @@ namespace spen {
 
 class SPen : public BnSPen {
   public:
-    SPen();
+    using BatteryLevelCallback = std::function<void(int32_t level)>;
+    using FirmwareVersionCallback = std::function<void(const std::string& version)>;
+
+    SPen(BatteryLevelCallback onBatteryLevelChanged,
+         FirmwareVersionCallback onFirmwareVersionChanged);
 
     ndk::ScopedAStatus setCharging(bool in_charging, bool* _aidl_return) override;
     ndk::ScopedAStatus isCharging(bool* _aidl_return) override;
     ndk::ScopedAStatus getMACAddress(std::string* _aidl_return) override;
     ndk::ScopedAStatus setMACAddress(const std::string& in_mac) override;
+    ndk::ScopedAStatus setBatteryLevel(int32_t in_level) override;
+    ndk::ScopedAStatus setFirmwareVersion(const std::string& in_version) override;
+
+  private:
+    BatteryLevelCallback mOnBatteryLevelChanged;
+    FirmwareVersionCallback mOnFirmwareVersionChanged;
 };
 
 }  // namespace spen

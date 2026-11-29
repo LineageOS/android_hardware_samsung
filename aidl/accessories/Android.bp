@@ -11,6 +11,7 @@ cc_binary {
     vendor: true,
     relative_install_path: "hw",
     srcs: [
+        "SPen.cpp",
         "SamsungAccessories.cpp",
         "SamsungSPen.cpp",
         "service.cpp",
@@ -18,5 +19,6 @@ cc_binary {
     shared_libs: [
         "libbase",
         "libbinder_ndk",
+        "vendor.samsung.hardware.spen-V3-ndk",
     ],
 }
