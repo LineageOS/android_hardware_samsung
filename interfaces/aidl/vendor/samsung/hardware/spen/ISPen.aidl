@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2022 The LineageOS Project
+ * SPDX-FileCopyrightText: 2022-2026 The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -11,4 +11,6 @@ interface ISPen {
     boolean setCharging(boolean charge);
     String getMACAddress();
     void setMACAddress(String mac);
+    // Battery level in percent, or -1 if unknown
+    void setBatteryLevel(int level);
 }
