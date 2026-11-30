@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2021-2022 The LineageOS Project
+ * SPDX-FileCopyrightText: 2021-2026 The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -9,7 +9,6 @@ import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothGatt;
 import android.bluetooth.BluetoothManager;
-import android.bluetooth.BluetoothProfile;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -61,8 +60,9 @@ public class SPenConnectionManager extends BroadcastReceiver {
             mSPenHAL.setCharging(true);
         }
 
-        if (mGatt == null || btManager.getConnectionState(mSpen, BluetoothProfile.GATT_SERVER)
-                == BluetoothProfile.STATE_DISCONNECTED) {
+        // The link may be up without our client, e.g. reconnected by the stack after Bluetooth
+        // gets enabled, so only check for our own client
+        if (mGatt == null) {
             mGatt = mSpen.connectGatt(mContext, false,
                     new SPenGattCallback(this, mContext), BluetoothDevice.TRANSPORT_LE);
         }
@@ -76,10 +76,18 @@ public class SPenConnectionManager extends BroadcastReceiver {
         }
     }
 
+    public void onDisconnected(BluetoothGatt gatt) throws RemoteException {
+        if (mGatt == gatt) {
+            mGatt = null;
+        }
+        connect();
+    }
+
     public void disconnect() throws RemoteException {
         if (mGatt != null) {
             mGatt.disconnect();
             mGatt.close();
+            mGatt = null;
         }
         if (mSpen != null) {
             mSpen.disconnect();
