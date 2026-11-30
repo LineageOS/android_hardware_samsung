@@ -16,6 +16,24 @@
       "message": "Shouldn\u0027t this be in a separate commit?",
       "revId": "f9329ceb57f41ea14dcc267ca22f4b23a18626d5",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "2d777caa_46e18385",
+        "filename": "aidl/spen/service.cpp",
+        "patchSetId": 5
+      },
+      "lineNbr": 2,
+      "author": {
+        "id": 13648
+      },
+      "writtenOn": "2026-11-30T10:27:18Z",
+      "side": 0,
+      "message": "\"Serve ISPen from the accessories HAL instead of a separate service...\"",
+      "parentUuid": "b3f705b7_40cc2f20",
+      "revId": "f9329ceb57f41ea14dcc267ca22f4b23a18626d5",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
