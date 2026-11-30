@@ -74,7 +74,7 @@ public class SPenGattCallback extends BluetoothGattCallback {
             Log.i(LOG_TAG, "S Pen disconnected");
 
             try {
-                mConnectionManager.connect();
+                mConnectionManager.onDisconnected(gatt);
             } catch (RemoteException ex) {
                 ex.printStackTrace();
             }
