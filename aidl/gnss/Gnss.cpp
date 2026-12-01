@@ -46,6 +46,7 @@ Gnss::Gnss() {
     backend.setConnectedHandler([this] {
         std::lock_guard lock(mMutex);
         mLastNmeaTime = 0;
+        if (mAGnssRil) mAGnssRil->resend();
         if (!mEverConnected) {
             mEverConnected = true;
             return;
@@ -333,8 +334,18 @@ ScopedAStatus Gnss::injectTime(int64_t timeMs, int64_t timeReferenceMs, int unce
 }
 
 ScopedAStatus Gnss::getExtensionAGnssRil(std::shared_ptr<IAGnssRil>* iAGnssRil) {
+#ifdef GNSS_LEGACY_BETP
+    ALOGD("getExtensionAGnssRil");
+    std::lock_guard lock(mMutex);
+    if (mAGnssRil == nullptr) {
+        mAGnssRil = SharedRefBase::make<AGnssRil>();
+    }
+    *iAGnssRil = mAGnssRil;
+    return ScopedAStatus::ok();
+#else
     *iAGnssRil = nullptr;
     return ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
+#endif
 }
 
 ScopedAStatus Gnss::injectLocation(const GnssLocation& location) {

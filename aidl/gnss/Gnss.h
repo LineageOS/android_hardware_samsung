@@ -12,6 +12,7 @@
 #include <memory>
 #include <mutex>
 #include <vector>
+#include "AGnssRil.h"
 #include "GnssConfiguration.h"
 
 namespace aidl::android::hardware::gnss {
@@ -73,6 +74,7 @@ class Gnss : public BnGnss {
     void sendPositionMode();
 
     std::shared_ptr<IGnssCallback> mCallback;
+    std::shared_ptr<AGnssRil> mAGnssRil;
     std::shared_ptr<GnssConfiguration> mGnssConfiguration;
     PositionModeOptions mPositionMode;
     bool mPositionModeSet = false;
