@@ -14,8 +14,9 @@
 
 using android::hardware::radio::samsung::VendorRil;
 
-// Symbols libsec-ril imports from libril_sem. The file, command, settings and APN calls
-// are only served by Samsung's framework, so the blob falls back to its defaults.
+// Symbols libsec-ril imports from libril_sem. The file, command, settings, APN and UTF-8
+// conversion calls are only served by Samsung's framework, so the blob falls back to its
+// defaults.
 
 extern "C" {
 
@@ -52,6 +53,11 @@ int RIL_LoadApnProfFromDB(int slot, const char* selection, void* profile) {
 }
 
 int RIL_ReadPacketBytes(int slot, const char* interface, void* bytes) {
+    return -1;
+}
+
+int RIL_ConvertToUTF8(int slot, const char* src, char* dst, int length, const char* charset) {
+    LOG(DEBUG) << __func__ << "(" << slot << ", " << charset << ") unsupported";
     return -1;
 }
 

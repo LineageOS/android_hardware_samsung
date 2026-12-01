@@ -152,7 +152,7 @@ These are deliberate shortcuts around what the blob expects.
 | What | Why | How |
 |---|---|---|
 | Blob fixup | The blob links against `libril_sem.so` | Devices point it at `libril-samsung.so` with `replace_needed`. Without the fixup the blob keeps using `libril_sem`'s functions, which also works, but needs `libril_sem` and its Samsung libraries |
-| Stub `libril_sem` functions | The file, command, settings and APN calls are served by Samsung's framework | They return -1, and the blob falls back to its defaults (`ril/SamsungExports.cpp`) |
+| Stub `libril_sem` functions | The file, command, settings, APN and UTF-8 conversion calls are served by Samsung's framework | They return -1, and the blob falls back to its defaults (`ril/SamsungExports.cpp`) |
 | `RIL_GetClientHalVersion` | The blob also checks for the HIDL 1.x range | Returns the AIDL version plus 20 |
 | `RIL_RegisterSehBridge` | Would register Samsung's bridge service | Only sets `ril.halservice.registered.slotN`, as the blob expects |
 | nanopb symbols | The blob calls nanopb from `libril_sem` for SIM Access | `libril-samsung` links AOSP's nanopb with 32-bit fields, matching the `librilutils` message descriptors |
@@ -183,7 +183,6 @@ What to check on a new device:
 
 - Older blobs, built for Android 11 vendor images with a HIDL `libril_sem`, may use different
   struct layouts. A mismatch shows up as a logged payload size error.
-- Some blobs also import `RIL_ConvertToUTF8`, which `libril-samsung` does not provide yet.
 - On Exynos, the modem has to restart together with the HAL, as the stock init script does.
 
 ## Not supported
