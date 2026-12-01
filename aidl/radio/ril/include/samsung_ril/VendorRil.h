@@ -80,6 +80,7 @@ class VendorRil {
 
     const SecRilFunctions* mFunctions = nullptr;
     const SecRilFunctions* mSapFunctions = nullptr;
+    RIL_GetVersion mGetVersion = nullptr;
     std::atomic<int> mClientHalVersion[RIL_SOCKET_NUM] = {};
 
     std::mutex mRequestsMutex;

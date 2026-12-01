@@ -18,6 +18,24 @@ namespace {
 
 using RilInit = const RIL_RadioFunctions* (*)(const RIL_Env*, int, char**);
 
+bool isInObject(const void* address, const void* base) {
+    Dl_info info;
+    return address != nullptr && dladdr(address, &info) != 0 && info.dli_fbase == base;
+}
+
+// Older blobs return the plain AOSP table without onPhoneDied, so the slot after onCancel is
+// getVersion and the one after it is whatever follows the table.
+RIL_GetVersion findGetVersion(const SecRilFunctions* functions, const void* base) {
+    if (isInObject(reinterpret_cast<const void*>(functions->getVersion), base)) {
+        return functions->getVersion;
+    }
+    auto* legacy = reinterpret_cast<const RIL_RadioFunctions*>(functions);
+    if (isInObject(reinterpret_cast<const void*>(legacy->getVersion), base)) {
+        return legacy->getVersion;
+    }
+    return nullptr;
+}
+
 }  // namespace
 
 VendorRil& VendorRil::get() {
@@ -88,6 +106,11 @@ bool VendorRil::load(const std::string& path, const std::vector<std::string>& ar
         return false;
     }
 
+    Dl_info blob;
+    if (dladdr(reinterpret_cast<void*>(init), &blob) != 0) {
+        mGetVersion = findGetVersion(mFunctions, blob.dli_fbase);
+    }
+
     LOG(INFO) << "Loaded " << path << ", RIL version " << mFunctions->version << ", " << version();
 
     if (auto sapInit = reinterpret_cast<RilInit>(dlsym(handle, "RIL_SAP_Init"))) {
@@ -123,7 +146,7 @@ RIL_RadioState VendorRil::radioState(RIL_SOCKET_ID socket) {
 }
 
 const char* VendorRil::version() {
-    return mFunctions->getVersion != nullptr ? mFunctions->getVersion() : "unknown";
+    return mGetVersion != nullptr ? mGetVersion() : "unknown";
 }
 
 void VendorRil::setClientHalVersion(RIL_SOCKET_ID socket, int version) {

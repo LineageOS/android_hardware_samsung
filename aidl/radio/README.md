@@ -58,7 +58,9 @@ and `rild` are not needed.
 Samsung publishes none of this, so it was worked out from the blobs:
 
 - **Entry point.** `RIL_Init` returns a function table with an extra `onPhoneDied` slot
-  before `getVersion`. `onCancel` must never be called.
+  before `getVersion`. Older blobs (RIL version 12) use the plain AOSP table without it, so
+  `getVersion` is looked up in whichever slot points into the blob. `onCancel` must never be
+  called.
 - **Request ids.** Requests newer than this tree's `ril.h`, and Samsung's own, use ids only
   the blob defines (`SEC_REQUEST_*` in `structs.h`).
 - **Indication ids.** `id / 100000` picks the service (20 to 26), the remainder is the AOSP

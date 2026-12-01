@@ -15,7 +15,8 @@
 #undef NUM_SERVICE_CLASSES
 #undef SS_INFO_MAX
 
-// libsec-ril inserts onPhoneDied before getVersion.
+// Newer libsec-ril blobs insert onPhoneDied before getVersion, older ones return the plain
+// RIL_RadioFunctions layout. Only the fields before onPhoneDied are shared by both.
 struct SecRilFunctions {
     int version;
     RIL_RequestFunc onRequest;
