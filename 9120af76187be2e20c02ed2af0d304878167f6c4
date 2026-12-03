@@ -1,0 +1,227 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "05a08a4a_84d3aae5",
+        "filename": "packages/eSimSwitcher/Android.bp",
+        "patchSetId": 8
+      },
+      "lineNbr": 2,
+      "author": {
+        "id": 36705
+      },
+      "writtenOn": "2026-12-03T19:01:01Z",
+      "side": 1,
+      "message": "```suggestion\n// SPDX-FileCopyrightText: The LineageOS Project\n```",
+      "range": {
+        "startLine": 2,
+        "startChar": 27,
+        "endLine": 2,
+        "endChar": 31
+      },
+      "revId": "9120af76187be2e20c02ed2af0d304878167f6c4",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "91715126_22466c25",
+        "filename": "packages/eSimSwitcher/Android.bp",
+        "patchSetId": 8
+      },
+      "lineNbr": 20,
+      "author": {
+        "id": 36705
+      },
+      "writtenOn": "2026-12-03T19:01:01Z",
+      "side": 1,
+      "message": "```suggestion\nandroid_app {\n    name: \"SamsungEsimSwitcher\",\n    srcs: [\"src/**/*.kt\"],\n\n    certificate: \"platform\",\n    platform_apis: true,\n    system_ext_specific: true,\n    privileged: true,\n    privapp_allowlist: \"org.lineageos.settings.esimswitcher.xml\",\n\n    static_libs: [\n        \"androidx.core_core\",\n        \"androidx.preference_preference\",\n        \"org.lineageos.settings.resources\",\n        \"SettingsLib\",\n    ],\n}\n```",
+      "range": {
+        "startLine": 6,
+        "startChar": 0,
+        "endLine": 20,
+        "endChar": 1
+      },
+      "revId": "9120af76187be2e20c02ed2af0d304878167f6c4",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "98cd6e21_41ac3cc6",
+        "filename": "packages/eSimSwitcher/AndroidManifest.xml",
+        "patchSetId": 8
+      },
+      "lineNbr": 3,
+      "author": {
+        "id": 36705
+      },
+      "writtenOn": "2026-12-03T19:01:01Z",
+      "side": 1,
+      "message": "```suggestion\n     SPDX-FileCopyrightText: The LineageOS Project\n```",
+      "revId": "9120af76187be2e20c02ed2af0d304878167f6c4",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "1556da15_12198e14",
+        "filename": "packages/eSimSwitcher/res/drawable/ic_sim_card_download.xml",
+        "patchSetId": 8
+      },
+      "lineNbr": 15,
+      "author": {
+        "id": 36705
+      },
+      "writtenOn": "2026-12-03T19:01:01Z",
+      "side": 1,
+      "message": "```suggestion\n\u003c!--\n     SPDX-FileCopyrightText: 2022 The Android Open Source Project\n     SPDX-License-Identifier: Apache-2.0\n--\u003e\n```",
+      "range": {
+        "startLine": 1,
+        "startChar": 0,
+        "endLine": 15,
+        "endChar": 5
+      },
+      "revId": "9120af76187be2e20c02ed2af0d304878167f6c4",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "376b3d92_9c4eda6f",
+        "filename": "packages/eSimSwitcher/res/values/strings.xml",
+        "patchSetId": 8
+      },
+      "lineNbr": 3,
+      "author": {
+        "id": 36705
+      },
+      "writtenOn": "2026-12-03T19:01:01Z",
+      "side": 1,
+      "message": "```suggestion\n     SPDX-FileCopyrightText: The LineageOS Project\n```",
+      "revId": "9120af76187be2e20c02ed2af0d304878167f6c4",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "ef8f8cdf_23c35a18",
+        "filename": "packages/eSimSwitcher/res/xml/settings_esim.xml",
+        "patchSetId": 8
+      },
+      "lineNbr": 3,
+      "author": {
+        "id": 36705
+      },
+      "writtenOn": "2026-12-03T19:01:01Z",
+      "side": 1,
+      "message": "```suggestion\n     SPDX-FileCopyrightText: The LineageOS Project\n```",
+      "range": {
+        "startLine": 3,
+        "startChar": 28,
+        "endLine": 3,
+        "endChar": 34
+      },
+      "revId": "9120af76187be2e20c02ed2af0d304878167f6c4",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "6076d851_f7f2b07f",
+        "filename": "packages/eSimSwitcher/src/org/lineageos/settings/esimswitcher/EsimController.kt",
+        "patchSetId": 8
+      },
+      "lineNbr": 2,
+      "author": {
+        "id": 36705
+      },
+      "writtenOn": "2026-12-03T19:01:01Z",
+      "side": 1,
+      "message": "```suggestion\n * SPDX-FileCopyrightText: The LineageOS Project\n```",
+      "range": {
+        "startLine": 2,
+        "startChar": 27,
+        "endLine": 2,
+        "endChar": 32
+      },
+      "revId": "9120af76187be2e20c02ed2af0d304878167f6c4",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "143bb895_60e18170",
+        "filename": "packages/eSimSwitcher/src/org/lineageos/settings/esimswitcher/EsimController.kt",
+        "patchSetId": 8
+      },
+      "lineNbr": 34,
+      "author": {
+        "id": 36705
+      },
+      "writtenOn": "2026-12-03T19:01:01Z",
+      "side": 1,
+      "message": "Superfluous blank line",
+      "revId": "9120af76187be2e20c02ed2af0d304878167f6c4",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "29e8f4ea_8d568028",
+        "filename": "packages/eSimSwitcher/src/org/lineageos/settings/esimswitcher/EsimSettingsActivity.kt",
+        "patchSetId": 8
+      },
+      "lineNbr": 2,
+      "author": {
+        "id": 36705
+      },
+      "writtenOn": "2026-12-03T19:01:01Z",
+      "side": 1,
+      "message": "```suggestion\n * SPDX-FileCopyrightText: The LineageOS Project\n```",
+      "revId": "9120af76187be2e20c02ed2af0d304878167f6c4",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "5cc45f8e_d8de7f67",
+        "filename": "packages/eSimSwitcher/src/org/lineageos/settings/esimswitcher/EsimSettingsActivity.kt",
+        "patchSetId": 8
+      },
+      "lineNbr": 13,
+      "author": {
+        "id": 36705
+      },
+      "writtenOn": "2026-12-03T19:01:01Z",
+      "side": 1,
+      "message": "Superfluous blank line",
+      "revId": "9120af76187be2e20c02ed2af0d304878167f6c4",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "45150fe3_53e4dc57",
+        "filename": "packages/eSimSwitcher/src/org/lineageos/settings/esimswitcher/EsimSettingsFragment.kt",
+        "patchSetId": 8
+      },
+      "lineNbr": 2,
+      "author": {
+        "id": 36705
+      },
+      "writtenOn": "2026-12-03T19:01:01Z",
+      "side": 1,
+      "message": "```suggestion\n * SPDX-FileCopyrightText: The LineageOS Project\n```",
+      "range": {
+        "startLine": 2,
+        "startChar": 0,
+        "endLine": 2,
+        "endChar": 53
+      },
+      "revId": "9120af76187be2e20c02ed2af0d304878167f6c4",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
