@@ -34,6 +34,24 @@
       "parentUuid": "c9695055_4cd3804c",
       "revId": "155ab33164801201282f2bd951ccfb63a25db02c",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "990a1065_f30fd049",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 36705
+      },
+      "writtenOn": "2026-12-04T18:50:07Z",
+      "side": 1,
+      "message": "\u003e Please refrain from quick judgement next time, Thanks!\n\nFirst ever change, pretty fresh account and a long commit description just smells like AI and that\u0027s the case 99% of the time, hence my judgement. I did not mean to offend anyone.",
+      "parentUuid": "f663a5c2_19ec2281",
+      "revId": "155ab33164801201282f2bd951ccfb63a25db02c",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
