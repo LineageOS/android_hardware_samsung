@@ -70,6 +70,23 @@
       "parentUuid": "990a1065_f30fd049",
       "revId": "155ab33164801201282f2bd951ccfb63a25db02c",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "84b9227d_8d75d9d4",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 37406
+      },
+      "writtenOn": "2026-12-04T19:10:06Z",
+      "side": 1,
+      "message": "Confirmed the mentioned bug in the kernel (s5e8825). Stock Gadget HAL links ss_mon as f5, so this is correct",
+      "revId": "155ab33164801201282f2bd951ccfb63a25db02c",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
