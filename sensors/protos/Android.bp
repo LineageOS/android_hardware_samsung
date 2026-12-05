@@ -1,0 +1,34 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_shared {
+    name: "sensors.protos",
+    defaults: ["hidl_defaults"],
+    srcs: [
+        "ProTosSensor.cpp",
+        "SensorsSubHal.cpp",
+    ],
+    shared_libs: [
+        "android.hardware.sensors@1.0",
+        "android.hardware.sensors@2.0",
+        "android.hardware.sensors@2.0-ScopedWakelock",
+        "libbase",
+        "libcutils",
+        "libhidlbase",
+        "liblog",
+        "libutils",
+    ],
+    header_libs: [
+        "android.hardware.sensors@2.X-multihal.header",
+        "libhardware_headers",
+    ],
+    cflags: [
+        "-DLOG_TAG=\"sensors.protos\"",
+    ] + select(soong_config_variable("samsungSensorVars", "hover_subhal_backend_lib_name"), {
+        any @ flag_val: ["-DBACKEND_SUBHAL_LIB_NAME=\"" + flag_val + "\""],
+        default: [],
+    }),
+    vendor: true,
+}
