@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Whether Hand wave gesture (uses TYPE_PROXIMITY while screen is off) is supported. -->
+    <bool name="config_handwave_gesture_supported">true</bool>
+
+    <!-- Whether Pocket gesture (uses TYPE_PROXIMITY while screen is off) is supported. -->
+    <bool name="config_pocket_gesture_supported">true</bool>
+</resources>
