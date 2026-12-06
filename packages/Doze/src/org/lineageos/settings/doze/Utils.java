@@ -36,6 +36,8 @@ public final class Utils {
 
     protected static final String ALWAYS_ON_DISPLAY = "always_on_display";
     protected static final String DOZE_ENABLE = "doze_enable";
+    protected static final String CATEGORY_PICKUP_SENSOR = "pickup_sensor";
+    protected static final String CATEGORY_PROXIMITY_SENSOR = "proximity_sensor";
     protected static final String GESTURE_HAND_WAVE_KEY = "gesture_hand_wave";
     protected static final String GESTURE_PICK_UP_KEY = "gesture_pick_up";
     protected static final String GESTURE_POCKET_KEY = "gesture_pocket";
@@ -95,17 +97,38 @@ public final class Utils {
                 isPocketGestureEnabled(context);
     }
 
+    protected static boolean isHandwaveGestureSupported(Context context) {
+        return context.getResources().getBoolean(R.bool.config_handwave_gesture_supported);
+    }
+
     protected static boolean isHandwaveGestureEnabled(Context context) {
+        if (!isHandwaveGestureSupported(context)) {
+            return false;
+        }
         return PreferenceManager.getDefaultSharedPreferences(context)
                 .getBoolean(GESTURE_HAND_WAVE_KEY, false);
     }
 
+    protected static boolean isPickUpGestureSupported(Context context) {
+        return context.getResources().getBoolean(R.bool.config_pickup_gesture_supported);
+    }
+
     protected static boolean isPickUpGestureEnabled(Context context) {
+        if (!isPickUpGestureSupported(context)) {
+            return false;
+        }
         return PreferenceManager.getDefaultSharedPreferences(context)
                 .getBoolean(GESTURE_PICK_UP_KEY, false);
     }
 
+    protected static boolean isPocketGestureSupported(Context context) {
+        return context.getResources().getBoolean(R.bool.config_pocket_gesture_supported);
+    }
+
     protected static boolean isPocketGestureEnabled(Context context) {
+        if (!isPocketGestureSupported(context)) {
+            return false;
+        }
         return PreferenceManager.getDefaultSharedPreferences(context)
                 .getBoolean(GESTURE_POCKET_KEY, false);
     }
