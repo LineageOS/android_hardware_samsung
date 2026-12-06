@@ -59,12 +59,11 @@ public class SamsungDozeService extends Service {
         private SensorManager mSensorManager;
         private Sensor mSensor;
 
-        private long mEntryTimestamp;
+        private volatile boolean mActive = false;
 
         public SamsungPickUpSensor(Context context) {
-            mSensorManager = mContext.getSystemService(SensorManager.class);
+            mSensorManager = context.getSystemService(SensorManager.class);
             mSensor = mSensorManager.getDefaultSensor(Sensor.TYPE_PICK_UP_GESTURE);
-            mExecutorService = Executors.newSingleThreadExecutor();
         }
 
         private Future<?> submit(Runnable runnable) {
@@ -72,12 +71,22 @@ public class SamsungDozeService extends Service {
         }
 
         protected void enable() {
+            if (mSensor == null || mExecutorService.isShutdown()) {
+                return;
+            }
+            mActive = true;
             submit(() -> {
-                mSensorManager.requestTriggerSensor(mPickupListener, mSensor);
+                if (mActive) {
+                    mSensorManager.requestTriggerSensor(mPickupListener, mSensor);
+                }
             });
         }
 
         protected void disable() {
+            mActive = false;
+            if (mSensor == null || mExecutorService.isShutdown()) {
+                return;
+            }
             submit(() -> {
                 mSensorManager.cancelTriggerSensor(mPickupListener, mSensor);
             });
@@ -88,7 +97,9 @@ public class SamsungDozeService extends Service {
             public void onTrigger(TriggerEvent event) {
                 if (DEBUG) Log.d(TAG, "Triggered");
                 wakeOrLaunchDozePulse();
-                enable();
+                if (mActive && !isInteractive() && Utils.isPickUpGestureEnabled(mContext)) {
+                    enable();
+                }
             }
         };
     }
@@ -103,7 +114,6 @@ public class SamsungDozeService extends Service {
         public SamsungProximitySensor(Context context) {
             mSensorManager = context.getSystemService(SensorManager.class);
             mSensor = mSensorManager.getDefaultSensor(Sensor.TYPE_PROXIMITY);
-            mExecutorService = Executors.newSingleThreadExecutor();
         }
 
         private Future<?> submit(Runnable runnable) {
@@ -145,6 +155,9 @@ public class SamsungDozeService extends Service {
         }
 
         public void enable() {
+            if (mSensor == null || mExecutorService.isShutdown()) {
+                return;
+            }
             submit(() -> {
                 mSensorManager.registerListener(this, mSensor,
                         SensorManager.SENSOR_DELAY_NORMAL);
@@ -152,6 +165,9 @@ public class SamsungDozeService extends Service {
         }
 
         public void disable() {
+            if (mSensor == null || mExecutorService.isShutdown()) {
+                return;
+            }
             submit(() -> {
                 mSensorManager.unregisterListener(this, mSensor);
             });
@@ -163,21 +179,31 @@ public class SamsungDozeService extends Service {
         if (DEBUG) Log.d(TAG, "SamsungDozeService Started");
         mContext = this;
         mPowerManager = getSystemService(PowerManager.class);
+        mExecutorService = Executors.newSingleThreadExecutor();
         mProximitySensor = new SamsungProximitySensor(mContext);
         mPickUpSensor = new SamsungPickUpSensor(mContext);
+        IntentFilter screenStateFilter = new IntentFilter(Intent.ACTION_SCREEN_ON);
+        screenStateFilter.addAction(Intent.ACTION_SCREEN_OFF);
+        mContext.registerReceiver(mScreenStateReceiver, screenStateFilter);
         if (!isInteractive()) {
-            mProximitySensor.enable();
-            mPickUpSensor.enable();
+            onDisplayOff();
         }
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (DEBUG) Log.d(TAG, "Starting service");
-        IntentFilter screenStateFilter = new IntentFilter(Intent.ACTION_SCREEN_ON);
-        screenStateFilter.addAction(Intent.ACTION_SCREEN_OFF);
-        mContext.registerReceiver(mScreenStateReceiver, screenStateFilter);
         return START_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        if (DEBUG) Log.d(TAG, "Destroying service");
+        super.onDestroy();
+        mContext.unregisterReceiver(mScreenStateReceiver);
+        mProximitySensor.disable();
+        mPickUpSensor.disable();
+        mExecutorService.shutdown();
     }
 
     @Override
@@ -203,13 +229,8 @@ public class SamsungDozeService extends Service {
 
     private void onDisplayOn() {
         if (DEBUG) Log.d(TAG, "Display on");
-        if (Utils.isPickUpGestureEnabled(this)) {
-            mPickUpSensor.disable();
-        }
-        if (Utils.isHandwaveGestureEnabled(this) ||
-                Utils.isPocketGestureEnabled(this)) {
-            mProximitySensor.disable();
-        }
+        mPickUpSensor.disable();
+        mProximitySensor.disable();
     }
 
     private void onDisplayOff() {

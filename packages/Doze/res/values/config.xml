@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Whether Hand wave gesture is supported. -->
+    <bool name="config_handwave_gesture_supported">true</bool>
+
+    <!-- Whether Pick-up gesture is supported. -->
+    <bool name="config_pickup_gesture_supported">true</bool>
+
+    <!-- Whether Pocket gesture is supported. -->
+    <bool name="config_pocket_gesture_supported">true</bool>
+</resources>

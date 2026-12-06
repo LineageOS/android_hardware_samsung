@@ -21,6 +21,7 @@ import android.os.Bundle;
 import android.os.Handler;
 
 import androidx.preference.Preference;
+import androidx.preference.PreferenceCategory;
 import androidx.preference.SwitchPreferenceCompat;
 
 import com.android.settingslib.widget.MainSwitchPreference;
@@ -54,30 +55,73 @@ public class SamsungDozeSettings extends SettingsBasePreferenceFragment
         mAlwaysOnDisplayPreference.setChecked(Utils.isAlwaysOnEnabled(getActivity()));
         mAlwaysOnDisplayPreference.setOnPreferenceChangeListener(this);
 
-        mHandwavePreference = findPreference(Utils.GESTURE_HAND_WAVE_KEY);
-        mHandwavePreference.setEnabled(dozeEnabled);
-        mHandwavePreference.setOnPreferenceChangeListener(this);
+        PreferenceCategory proximityCategory = findPreference(Utils.CATEGORY_PROXIMITY_SENSOR);
+        boolean showHandwave = Utils.isHandwaveGestureSupported(getActivity());
+        boolean showPocket = Utils.isPocketGestureSupported(getActivity());
 
-        mPickUpPreference = findPreference(Utils.GESTURE_PICK_UP_KEY);
-        mPickUpPreference.setEnabled(dozeEnabled);
-        mPickUpPreference.setOnPreferenceChangeListener(this);
+        if (showHandwave || showPocket) {
+            mHandwavePreference = findPreference(Utils.GESTURE_HAND_WAVE_KEY);
+            if (showHandwave) {
+                mHandwavePreference.setEnabled(dozeEnabled);
+                mHandwavePreference.setOnPreferenceChangeListener(this);
+            } else {
+                if (proximityCategory != null && mHandwavePreference != null) {
+                    proximityCategory.removePreference(mHandwavePreference);
+                }
+                mHandwavePreference = null;
+            }
 
-        mPocketPreference = findPreference(Utils.GESTURE_POCKET_KEY);
-        mPocketPreference.setEnabled(dozeEnabled);
-        mPocketPreference.setOnPreferenceChangeListener(this);
+            mPocketPreference = findPreference(Utils.GESTURE_POCKET_KEY);
+            if (showPocket) {
+                mPocketPreference.setEnabled(dozeEnabled);
+                mPocketPreference.setOnPreferenceChangeListener(this);
+            } else {
+                if (proximityCategory != null && mPocketPreference != null) {
+                    proximityCategory.removePreference(mPocketPreference);
+                }
+                mPocketPreference = null;
+            }
+        } else if (proximityCategory != null) {
+            getPreferenceScreen().removePreference(proximityCategory);
+        }
+
+        PreferenceCategory pickupCategory = findPreference(Utils.CATEGORY_PICKUP_SENSOR);
+        boolean showPickUp = Utils.isPickUpGestureSupported(getActivity());
+        if (showPickUp) {
+            mPickUpPreference = findPreference(Utils.GESTURE_PICK_UP_KEY);
+            mPickUpPreference.setEnabled(dozeEnabled);
+            mPickUpPreference.setOnPreferenceChangeListener(this);
+        } else if (pickupCategory != null) {
+            getPreferenceScreen().removePreference(pickupCategory);
+        }
 
         mWakeOnGesturePreference = findPreference(Utils.WAKE_ON_GESTURE_KEY);
-        mWakeOnGesturePreference.setEnabled(dozeEnabled);
-        mWakeOnGesturePreference.setOnPreferenceChangeListener(this);
+        if (showHandwave || showPocket || showPickUp) {
+            mWakeOnGesturePreference.setEnabled(dozeEnabled);
+            mWakeOnGesturePreference.setOnPreferenceChangeListener(this);
+        } else {
+            if (mWakeOnGesturePreference != null) {
+                getPreferenceScreen().removePreference(mWakeOnGesturePreference);
+            }
+            mWakeOnGesturePreference = null;
+        }
 
         // Hide AOD if not supported and set all its dependents otherwise
         if (!Utils.alwaysOnDisplayAvailable(getActivity())) {
             getPreferenceScreen().removePreference(mAlwaysOnDisplayPreference);
         } else {
-            mHandwavePreference.setDependency(Utils.ALWAYS_ON_DISPLAY);
-            mPickUpPreference.setDependency(Utils.ALWAYS_ON_DISPLAY);
-            mPocketPreference.setDependency(Utils.ALWAYS_ON_DISPLAY);
-            mWakeOnGesturePreference.setDependency(Utils.ALWAYS_ON_DISPLAY);
+            if (mHandwavePreference != null) {
+                mHandwavePreference.setDependency(Utils.ALWAYS_ON_DISPLAY);
+            }
+            if (mPickUpPreference != null) {
+                mPickUpPreference.setDependency(Utils.ALWAYS_ON_DISPLAY);
+            }
+            if (mPocketPreference != null) {
+                mPocketPreference.setDependency(Utils.ALWAYS_ON_DISPLAY);
+            }
+            if (mWakeOnGesturePreference != null) {
+                mWakeOnGesturePreference.setDependency(Utils.ALWAYS_ON_DISPLAY);
+            }
         }
     }
 
@@ -106,10 +150,18 @@ public class SamsungDozeSettings extends SettingsBasePreferenceFragment
             }
             mAlwaysOnDisplayPreference.setEnabled(isChecked);
 
-            mHandwavePreference.setEnabled(isChecked);
-            mPickUpPreference.setEnabled(isChecked);
-            mPocketPreference.setEnabled(isChecked);
-            mWakeOnGesturePreference.setEnabled(isChecked);
+            if (mHandwavePreference != null) {
+                mHandwavePreference.setEnabled(isChecked);
+            }
+            if (mPickUpPreference != null) {
+                mPickUpPreference.setEnabled(isChecked);
+            }
+            if (mPocketPreference != null) {
+                mPocketPreference.setEnabled(isChecked);
+            }
+            if (mWakeOnGesturePreference != null) {
+                mWakeOnGesturePreference.setEnabled(isChecked);
+            }
         }
 
         mHandler.post(() -> Utils.checkDozeService(getActivity()));
