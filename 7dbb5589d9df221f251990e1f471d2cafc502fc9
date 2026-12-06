@@ -16,6 +16,24 @@
       "message": "The kernel changes we used until now can be dropped with this, right?\n\nhttps://github.com/LineageOS/android_kernel_samsung_sm7125/commit/8055f1482300011717f3ccaed35db54c53e07e6a\n\nhttps://github.com/LineageOS/android_kernel_samsung_sm7125/commit/56114f2a08be09ad32893be2b7ca6caa757fc4dd\n\nhttps://github.com/LineageOS/android_kernel_samsung_sm7125/commit/b51a111b1f2c7ffc9f6a3e5a2c6647df925a094c",
       "revId": "7dbb5589d9df221f251990e1f471d2cafc502fc9",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "5efbfa09_81711ba8",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 33569
+      },
+      "writtenOn": "2026-12-06T03:03:38Z",
+      "side": 1,
+      "message": "Yes. Check 517287, 517289, 517290 and 517291.",
+      "parentUuid": "e18a61c0_61957c77",
+      "revId": "7dbb5589d9df221f251990e1f471d2cafc502fc9",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
