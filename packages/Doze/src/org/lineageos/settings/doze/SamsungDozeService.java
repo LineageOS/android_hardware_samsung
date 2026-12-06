@@ -166,8 +166,7 @@ public class SamsungDozeService extends Service {
         mProximitySensor = new SamsungProximitySensor(mContext);
         mPickUpSensor = new SamsungPickUpSensor(mContext);
         if (!isInteractive()) {
-            mProximitySensor.enable();
-            mPickUpSensor.enable();
+            onDisplayOff();
         }
     }
 
