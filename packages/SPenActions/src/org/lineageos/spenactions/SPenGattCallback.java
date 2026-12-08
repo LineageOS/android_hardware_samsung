@@ -38,6 +38,7 @@ public class SPenGattCallback extends BluetoothGattCallback {
     // GATT characteristics UUIDs
     private static final UUID BATTERY_LEVEL = UUID.fromString("5a87b4ef-3bfa-76a8-e642-92933c31434f");
     private static final UUID BUTTON_EVENT = UUID.fromString("6c290d2e-1c03-aca1-ab48-a9b908bae79e");
+    private static final UUID FIRMWARE_VERSION = UUID.fromString("a1a6932a-2f2e-1c03-2e1c-03ac2e1c03ac");
     private static final UUID CHARGE_STATUS = UUID.fromString("92933c31-41d8-bda6-3c31-434fab48a9b9");
     private static final UUID PEN_LOG = UUID.fromString("fe3c10ee-16dd-4b73-9a37-e1e6024a3848");
     private static final UUID RAW_SENSOR_DATA = UUID.fromString("ddb42396-ca00-4db3-b87d-2ee458279360");
@@ -116,6 +117,24 @@ public class SPenGattCallback extends BluetoothGattCallback {
             // so continue here once previous operation is done
             setCharacteristicNotification(gatt,
                     service.getCharacteristic(mEnableCharacteristics.get(index)), true);
+        } else if (index == mEnableCharacteristics.size()) {
+            // All notifications are enabled, read the firmware version once
+            BluetoothGattCharacteristic characteristic =
+                    gatt.getService(mServiceUUID).getCharacteristic(FIRMWARE_VERSION);
+            if (characteristic != null) {
+                gatt.readCharacteristic(characteristic);
+            }
+        }
+    }
+
+    @Override
+    public void onCharacteristicRead(BluetoothGatt gatt,
+            BluetoothGattCharacteristic characteristic, byte[] value, int status) {
+        if (status == BluetoothGatt.GATT_SUCCESS
+                && characteristic.getUuid().equals(FIRMWARE_VERSION) && value.length > 0) {
+            String version = Integer.toString(value[0] & 0xFF);
+            Log.i(LOG_TAG, "Firmware version: " + version);
+            mConnectionManager.setFirmwareVersion(version);
         }
     }
 
@@ -125,7 +144,9 @@ public class SPenGattCallback extends BluetoothGattCallback {
         if (characteristic.getUuid().equals(BUTTON_EVENT)) {
             handleButtonEvent(characteristic.getValue());
         } else if (characteristic.getUuid().equals(BATTERY_LEVEL)) {
-            Log.i(LOG_TAG, "Battery level: " + characteristic.getValue()[0]);
+            int level = characteristic.getValue()[0] & 0xFF;
+            Log.i(LOG_TAG, "Battery level: " + level);
+            mConnectionManager.setBatteryLevel(level);
         } else {
             Log.e(LOG_TAG, "Unknown characteristic: " + characteristic.getUuid());
         }

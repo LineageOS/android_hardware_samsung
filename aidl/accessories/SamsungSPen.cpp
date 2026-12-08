@@ -144,6 +144,12 @@ SamsungSPen::~SamsungSPen() {
     return status;
 }
 
+::ndk::ScopedAStatus SamsungSPen::setDataLinkStatus(
+        const std::optional<DataLinkStatus>& dataLinkStatus) {
+    std::lock_guard lock(mMutex);
+    return Accessory::setDataLinkStatus(dataLinkStatus);
+}
+
 ::ndk::ScopedAStatus SamsungSPen::setEnabled(bool enabled) {
     std::lock_guard lock(mMutex);
 
@@ -160,6 +166,31 @@ SamsungSPen::~SamsungSPen() {
     }
 
     return ::ndk::ScopedAStatus::ok();
+}
+
+void SamsungSPen::setBatteryLevel(int32_t level) {
+    std::lock_guard lock(mMutex);
+
+    mBatteryLevel = (level >= 0 && level <= 100) ? level : BatteryInfo::BATTERY_LEVEL_UNKNOWN;
+    if (updateInfoLocked()) {
+        onAccessoryInfoUpdated();
+    }
+}
+
+void SamsungSPen::setFirmwareVersion(const std::string& version) {
+    std::lock_guard lock(mMutex);
+
+    mFirmwareVersion = version.empty() ? std::nullopt : std::make_optional(version);
+    if (updateInfoLocked()) {
+        onAccessoryInfoUpdated();
+    }
+}
+
+// Called with mMutex held by setDataLinkStatus()
+void SamsungSPen::onDataLinkStatusUpdated() {
+    if (updateInfoLocked()) {
+        onAccessoryInfoUpdated();
+    }
 }
 
 void SamsungSPen::inputThread() {
@@ -219,6 +250,11 @@ void SamsungSPen::updateLocked(bool isAttached, const std::optional<std::string>
     LOG(INFO) << "S Pen " << (isAttached ? "attached" : "detached")
               << (mAddress ? ", address " + *mAddress : "");
 
+    // The charging status follows the attach state
+    if (updateInfoLocked()) {
+        onAccessoryInfoUpdated();
+    }
+
     // The framework only acts on a changed request, so drop and resend it on every attach to get
     // the pen paired again if it was forgotten or lost its keys
     if (mAddress && (isAddressChanged || isReattached)) {
@@ -230,6 +266,49 @@ void SamsungSPen::updateLocked(bool isAttached, const std::optional<std::string>
                 .id = *mAddress,
         });
     }
+}
+
+bool SamsungSPen::updateInfoLocked() {
+    int32_t level = mBatteryLevel;
+    if (level == BatteryInfo::BATTERY_LEVEL_UNKNOWN && mDataLinkStatus &&
+        mDataLinkStatus->batteryInfo) {
+        level = mDataLinkStatus->batteryInfo->levelPercentage;
+    }
+
+    std::optional<BatteryInfo> batteryInfo;
+    if (level >= 0 && level <= 100) {
+        BatteryStatus status;
+        if (!mIsAttached) {
+            status = BatteryStatus::DISCHARGING;
+        } else if (level < 100) {
+            status = BatteryStatus::CHARGING;
+        } else {
+            status = BatteryStatus::NOT_CHARGING;
+        }
+        batteryInfo = BatteryInfo{
+                .status = status,
+                .levelPercentage = level,
+        };
+    }
+
+    std::optional<std::string> firmwareVersion = mFirmwareVersion;
+    if (!firmwareVersion && mDataLinkStatus) {
+        firmwareVersion = mDataLinkStatus->firmwareVersion;
+    }
+
+    if (batteryInfo == mAccessoryInfo.batteryInfo &&
+        firmwareVersion == mAccessoryInfo.firmwareVersion) {
+        return false;
+    }
+
+    mAccessoryInfo.batteryInfo = batteryInfo;
+    mAccessoryInfo.firmwareVersion = firmwareVersion;
+    LOG(INFO) << "S Pen battery "
+              << (batteryInfo ? std::to_string(batteryInfo->levelPercentage) + "% " +
+                                        toString(batteryInfo->status)
+                              : "unknown")
+              << ", firmware version " << firmwareVersion.value_or("unknown");
+    return true;
 }
 
 }  // namespace accessories
