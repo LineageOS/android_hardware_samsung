@@ -145,6 +145,20 @@ SamsungSPen::~SamsungSPen() {
     return ::ndk::ScopedAStatus::ok();
 }
 
+void SamsungSPen::setBatteryLevel(int32_t level) {
+    std::lock_guard lock(mMutex);
+
+    mBatteryLevel = (level >= 0 && level <= 100) ? level : BatteryInfo::BATTERY_LEVEL_UNKNOWN;
+    updateInfoLocked();
+}
+
+void SamsungSPen::setFirmwareVersion(const std::string& version) {
+    std::lock_guard lock(mMutex);
+
+    mFirmwareVersion = version.empty() ? std::nullopt : std::make_optional(version);
+    updateInfoLocked();
+}
+
 void SamsungSPen::onDataLinkStatusUpdated(const std::optional<DataLinkStatus>& dataLinkStatus) {
     std::lock_guard lock(mMutex);
 
@@ -209,7 +223,8 @@ void SamsungSPen::updateLocked(bool isAttached, const std::optional<std::string>
     LOG(INFO) << "S Pen " << (isAttached ? "attached" : "detached")
               << (mAddress ? ", address " + *mAddress : "");
 
-    // The address must be published before requesting the connection
+    // The charging status follows the attach state, and the address must be published before
+    // requesting the connection
     updateInfoLocked();
 
     // Request the connection on every attach, to get the pen paired again if it was forgotten or
@@ -233,14 +248,51 @@ void SamsungSPen::updateInfoLocked() {
         };
     }
 
+    int32_t level = mBatteryLevel;
+    if (level == BatteryInfo::BATTERY_LEVEL_UNKNOWN && mDataLinkStatus &&
+        mDataLinkStatus->batteryInfo) {
+        level = mDataLinkStatus->batteryInfo->levelPercentage;
+    }
+    if (level < 0 || level > 100) {
+        level = BatteryInfo::BATTERY_LEVEL_UNKNOWN;
+    }
+
+    // The pen charges whenever it's attached, report it even before its level is known
+    std::optional<BatteryInfo> batteryInfo;
+    if (mIsAttached) {
+        batteryInfo = BatteryInfo{
+                .status = BatteryStatus::CHARGING,
+                .levelPercentage = level,
+        };
+    } else if (level != BatteryInfo::BATTERY_LEVEL_UNKNOWN) {
+        batteryInfo = BatteryInfo{
+                .status = BatteryStatus::DISCHARGING,
+                .levelPercentage = level,
+        };
+    }
+
+    std::optional<std::string> firmwareVersion = mFirmwareVersion;
+    if (!firmwareVersion && mDataLinkStatus) {
+        firmwareVersion = mDataLinkStatus->firmwareVersion;
+    }
+
     // Published while holding mMutex to keep the updates ordered, the callback is oneway
     updateAccessoryInfo([&](AccessoryInfo& info) {
         if (status != info.status) {
             LOG(INFO) << "S Pen status " << toString(status);
         }
+        if (batteryInfo != info.batteryInfo || firmwareVersion != info.firmwareVersion) {
+            LOG(INFO) << "S Pen battery "
+                      << (batteryInfo ? std::to_string(batteryInfo->levelPercentage) + "% " +
+                                                toString(batteryInfo->status)
+                                      : "unknown")
+                      << ", firmware version " << firmwareVersion.value_or("unknown");
+        }
 
         info.status = status;
         info.dataLinkInfo = dataLinkInfo;
+        info.batteryInfo = batteryInfo;
+        info.firmwareVersion = firmwareVersion;
     });
 }
 
