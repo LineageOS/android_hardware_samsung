@@ -8,4 +8,9 @@
         <version>1</version>
         <fqname>IAccessories/default</fqname>
     </hal>
+    <hal format="aidl">
+        <name>vendor.samsung.hardware.spen</name>
+        <version>3</version>
+        <fqname>ISPen/default</fqname>
+    </hal>
 </manifest>
