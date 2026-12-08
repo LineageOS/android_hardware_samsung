@@ -30,6 +30,12 @@ class SamsungSPen : public Accessory {
             const std::optional<DataLinkStatus>& dataLinkStatus) override;
     ::ndk::ScopedAStatus setEnabled(bool enabled) override;
 
+    // Reported by SPenActions through ISPen, -1 if unknown
+    void setBatteryLevel(int32_t level);
+
+    // Reported by SPenActions through ISPen
+    void setFirmwareVersion(const std::string& version);
+
   protected:
     void onDataLinkStatusUpdated() override;
 
@@ -38,10 +44,15 @@ class SamsungSPen : public Accessory {
     void updateLocked(bool isAttached, const std::optional<std::string>& address);
     // Recomputes the status from the data link and enabled states, returns true if changed
     bool updateStatusLocked();
+    // Recomputes the battery and firmware version from both sources, returns true if changed
+    bool updateInfoLocked();
 
     bool mEnabled = true;
     bool mIsAttached = false;
     std::optional<std::string> mAddress;
+    // Reported by SPenActions, preferred over the data link values
+    int32_t mBatteryLevel = BatteryInfo::BATTERY_LEVEL_UNKNOWN;
+    std::optional<std::string> mFirmwareVersion;
 
     std::mutex mMutex;
     ::android::base::unique_fd mInputFd;
