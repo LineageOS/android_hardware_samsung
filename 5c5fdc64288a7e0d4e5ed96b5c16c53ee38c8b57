@@ -1,6 +1,40 @@
 {
   "comments": [
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "9cffe554_eff9e3f0",
+        "filename": "aidl/accessories/SamsungSPen.cpp",
+        "patchSetId": 11
+      },
+      "lineNbr": 217,
+      "author": {
+        "id": 25732
+      },
+      "writtenOn": "2026-12-09T23:09:54Z",
+      "side": 1,
+      "message": "nit: You may also check here if `getDataLinkStatus()` is not nullptr, which means it\u0027s already connected, but it\u0027s a no-op anyway if that\u0027s the case, the framework will just ignore the request",
+      "revId": "5c5fdc64288a7e0d4e5ed96b5c16c53ee38c8b57",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "47e5d01c_57abb629",
+        "filename": "aidl/accessories/SamsungSPen.cpp",
+        "patchSetId": 11
+      },
+      "lineNbr": 223,
+      "author": {
+        "id": 25732
+      },
+      "writtenOn": "2026-12-09T23:09:54Z",
+      "side": 1,
+      "message": "`const std::optional\u003cDataLinkStatus\u003e dataLinkStatus \u003d getDataLinkStatus();`",
+      "revId": "5c5fdc64288a7e0d4e5ed96b5c16c53ee38c8b57",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "21cda263_f7f76578",
