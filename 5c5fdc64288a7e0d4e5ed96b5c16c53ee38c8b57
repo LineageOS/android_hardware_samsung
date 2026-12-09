@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "21cda263_f7f76578",
+        "filename": "aidl/accessories/SamsungSPen.h",
+        "patchSetId": 11
+      },
+      "lineNbr": 41,
+      "author": {
+        "id": 25732
+      },
+      "writtenOn": "2026-12-09T23:06:56Z",
+      "side": 1,
+      "message": "`Accessory::getDataLinkStatus()` exists, you might want to use that (also well protected by a mutex, and you get a const copy)",
+      "revId": "5c5fdc64288a7e0d4e5ed96b5c16c53ee38c8b57",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
