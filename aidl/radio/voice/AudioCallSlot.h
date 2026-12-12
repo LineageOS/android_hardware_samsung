@@ -19,6 +19,8 @@ class AudioCallSlot {
 
     // Moves the voice session to the slot, or ends it for -1.
     bool set(int slot);
+    // Selects the SIM for an IMS call, whose media the AP handles without a voice session.
+    bool setSimSlot(int slot);
 
   private:
     AudioCallSlot() = default;
