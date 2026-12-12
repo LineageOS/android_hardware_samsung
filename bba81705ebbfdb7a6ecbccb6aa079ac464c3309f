@@ -33,6 +33,24 @@
       "message": "Fix SPDX headers (remove year)",
       "revId": "bba81705ebbfdb7a6ecbccb6aa079ac464c3309f",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d535abb3_0d3aa8bd",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 13648
+      },
+      "writtenOn": "2026-12-12T13:03:06Z",
+      "side": 1,
+      "message": "Your comment doesn\u0027t make sense when everything else is has copyrights with date.",
+      "parentUuid": "137d8416_e2f07429",
+      "revId": "bba81705ebbfdb7a6ecbccb6aa079ac464c3309f",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
