@@ -16,6 +16,7 @@
 #include "WakeLock.h"
 #include "config/RadioConfig.h"
 #include "data/RadioData.h"
+#include "ims/RadioIms.h"
 #include "messaging/RadioMessaging.h"
 #include "modem/RadioModem.h"
 #include "network/RadioNetwork.h"
@@ -46,6 +47,7 @@ RadioSlot::RadioSlot(RIL_SOCKET_ID socket, std::shared_ptr<RadioConfig> config)
       mInstance("slot" + std::to_string(socket + 1)),
       mConfig(std::move(config)),
       mData(::ndk::SharedRefBase::make<RadioData>(*this)),
+      mIms(::ndk::SharedRefBase::make<RadioIms>(*this)),
       mMessaging(::ndk::SharedRefBase::make<RadioMessaging>(*this)),
       mModem(::ndk::SharedRefBase::make<RadioModem>(*this)),
       mNetwork(::ndk::SharedRefBase::make<RadioNetwork>(*this)),
@@ -59,6 +61,7 @@ RadioSlot::RadioSlot(RIL_SOCKET_ID socket, std::shared_ptr<RadioConfig> config)
 
 void RadioSlot::publish() {
     publishService(mData, mInstance);
+    publishService(mIms, mInstance);
     publishService(mMessaging, mInstance);
     publishService(mModem, mInstance);
     publishService(mNetwork, mInstance);
