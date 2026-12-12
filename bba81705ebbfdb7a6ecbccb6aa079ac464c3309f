@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c274bc65_b2ce2861",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 25276
+      },
+      "writtenOn": "2026-12-12T11:51:29Z",
+      "side": 1,
+      "message": "Tested on a52sxq with dm1q AIDL RIL + OSS radio HAL + IMS, can confirm that the parameter is passed with the correct value depending on the SIM slot used and that audio works now (which it did not before).",
+      "revId": "bba81705ebbfdb7a6ecbccb6aa079ac464c3309f",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
