@@ -23,6 +23,7 @@ prebuilt_etc {
 cc_library_headers {
     name: "libteecl_headers",
     export_include_dirs: ["."],
+    vendor: true,
 }
 
 cc_library_shared {
