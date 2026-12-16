@@ -14,6 +14,33 @@ namespace aidl::android::hardware::radio::samsung {
 
 using ::ndk::ScopedAStatus;
 
+namespace {
+
+void sendCallBlockOffCommand(RIL_SOCKET_ID socket, int retries) {
+    static constexpr uint8_t kSetCallBlockStatus[] = {0x0b, 0x18, 0x00, 0x05, 0x00};
+
+    RadioSlot::VendorRil::get().post([socket, retries] {
+        RadioSlot::VendorRil::get().request(
+                socket, RIL_REQUEST_OEM_HOOK_RAW, kSetCallBlockStatus, sizeof(kSetCallBlockStatus),
+                [socket, retries](RIL_Errno error, const void*, size_t) {
+                    if (error == RIL_E_SUCCESS) {
+                        return;
+                    }
+
+                    if (retries < 5) {
+                        RadioSlot::VendorRil::get().postDelayed(
+                                [socket, retries] { sendCallBlockOffCommand(socket, retries + 1); },
+                                std::chrono::milliseconds(300));
+                    } else {
+                        LOG(ERROR) << "slot" << socket + 1
+                                   << ": Failed to initialize call block status: " << error;
+                    }
+                });
+    });
+}
+
+}  // namespace
+
 RadioModem::RadioModem(RadioSlot& slot) : mSlot(slot) {}
 
 ScopedAStatus RadioModem::setResponseFunctions(
@@ -150,9 +177,17 @@ ScopedAStatus RadioModem::setRadioCapability(int32_t serial, const modem::RadioC
 ScopedAStatus RadioModem::setRadioPower(int32_t serial, bool powerOn, bool forEmergencyCall,
                                         bool preferredForEmergencyCall) {
     LOG_CALL << ' ' << powerOn << ' ' << forEmergencyCall << ' ' << preferredForEmergencyCall;
-    mSlot.requestInts(RIL_REQUEST_RADIO_POWER,
-                      {powerOn, forEmergencyCall, preferredForEmergencyCall},
-                      statusResponse(serial, &modem::IRadioModemResponse::setRadioPowerResponse));
+    bool normalPowerOn = powerOn && !forEmergencyCall && !preferredForEmergencyCall;
+    auto reply = statusResponse(serial, &modem::IRadioModemResponse::setRadioPowerResponse);
+
+    mSlot.requestInts(
+            RIL_REQUEST_RADIO_POWER, {powerOn, forEmergencyCall, preferredForEmergencyCall},
+            [this, reply, normalPowerOn](RIL_Errno error, const void* data, size_t len) {
+                reply(error, data, len);
+                if (normalPowerOn && error == RIL_E_SUCCESS) {
+                    std::call_once(mCallBlockOnce, sendCallBlockOffCommand, mSlot.socket(), 0);
+                }
+            });
     return ok();
 }
 

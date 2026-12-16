@@ -6,6 +6,7 @@
 #pragma once
 
 #include <aidl/android/hardware/radio/modem/BnRadioModem.h>
+#include <mutex>
 
 #include "common.h"
 
@@ -47,6 +48,7 @@ class RadioModem : public modem::BnRadioModem,
     modem::RadioState radioState();
 
     RadioSlot& mSlot;
+    std::once_flag mCallBlockOnce;
 };
 
 }  // namespace aidl::android::hardware::radio::samsung
