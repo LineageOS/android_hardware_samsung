@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 
-cc_binary {
+samsung_cc_binary_with_prebuilts {
     name: "hermesd",
     required: ["hermesd.rc"],
-    shared_libs: ["libteecl"],
+    prebuilt_shared_libs: ["libteecl"],
     header_libs: ["libteecl_headers"],
     srcs: ["hermes.c"],
     vendor: true,
@@ -23,10 +23,5 @@ prebuilt_etc {
 cc_library_headers {
     name: "libteecl_headers",
     export_include_dirs: ["."],
-    vendor: true,
-}
-
-cc_library_shared {
-    name: "libteecl",
     vendor: true,
 }

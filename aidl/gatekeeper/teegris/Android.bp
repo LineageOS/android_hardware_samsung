@@ -2,7 +2,7 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-cc_binary {
+samsung_cc_binary_with_prebuilts {
     name: "android.hardware.gatekeeper-service.teegris",
     cflags: [
         "-Wall",
@@ -16,8 +16,8 @@ cc_binary {
         "libbase",
         "libbinder_ndk",
         "libgatekeeper",
-        "libteecl",
     ],
+    prebuilt_shared_libs: ["libteecl"],
     header_libs: [
         "libhardware_headers",
         "libteecl_headers",
