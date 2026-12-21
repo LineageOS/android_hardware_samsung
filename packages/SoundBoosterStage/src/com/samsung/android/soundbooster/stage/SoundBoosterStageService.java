@@ -43,6 +43,11 @@ public class SoundBoosterStageService extends Service {
     private static final int SB_PARAM_STREAM_VOLUME = 3;
     private static final int SB_VOLUME_MIN_MB = -10000;
 
+    private static final AudioAttributes MEDIA_ATTRIBUTES =
+            new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .build();
+
     private AudioManager mAudioManager;
     private TelephonyManager mTelephonyManager;
     private AudioEffect mSbEffect;
@@ -231,17 +236,16 @@ public class SoundBoosterStageService extends Service {
         }
 
         try {
-            AudioDeviceInfo[] devices = mAudioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
-            if (devices != null) {
-                for (AudioDeviceInfo dev : devices) {
-                    if (isExternalDevice(dev.getType())) {
-                        mBypassReason = "connected device " + deviceTypeName(dev.getType());
-                        return false;
-                    }
+            List<AudioDeviceInfo> devices =
+                    mAudioManager.getAudioDevicesForAttributes(MEDIA_ATTRIBUTES);
+            for (AudioDeviceInfo dev : devices) {
+                if (isExternalDevice(dev.getType())) {
+                    mBypassReason = "routed device " + deviceTypeName(dev.getType());
+                    return false;
                 }
             }
         } catch (Exception e) {
-            Log.w(TAG, "getDevices failed", e);
+            Log.w(TAG, "getAudioDevicesForAttributes failed", e);
         }
 
         try {
@@ -249,14 +253,14 @@ public class SoundBoosterStageService extends Service {
                     mAudioManager.getActivePlaybackConfigurations();
             if (configs != null && !configs.isEmpty()) {
                 for (AudioPlaybackConfiguration cfg : configs) {
+                    if (!cfg.isActive()) {
+                        continue;
+                    }
+
                     AudioDeviceInfo outDevice = cfg.getAudioDeviceInfo();
                     if (outDevice != null && isExternalDevice(outDevice.getType())) {
                         mBypassReason = "active device " + deviceTypeName(outDevice.getType());
                         return false;
-                    }
-
-                    if (!cfg.isActive()) {
-                        continue;
                     }
 
                     AudioAttributes attr = cfg.getAudioAttributes();
@@ -272,18 +276,6 @@ public class SoundBoosterStageService extends Service {
                         mBypassReason = "active device " + deviceTypeName(outDevice.getType());
                         return false;
                     }
-                }
-            } else {
-                try {
-                    if (mAudioManager.isWiredHeadsetOn()) {
-                        mBypassReason = "Wired Headset";
-                        return false;
-                    }
-                    if (mAudioManager.isBluetoothScoOn() || mAudioManager.isBluetoothA2dpOn()) {
-                        mBypassReason = "Bluetooth";
-                        return false;
-                    }
-                } catch (Exception ignored) {
                 }
             }
         } catch (Exception e) {
