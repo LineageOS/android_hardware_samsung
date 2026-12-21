@@ -6,7 +6,10 @@
 package com.samsung.android.soundbooster.stage;
 
 import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.media.AudioAttributes;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
@@ -37,6 +40,9 @@ public class SoundBoosterStageService extends Service {
     private static final int SB_PRIORITY = 100;
     private static final int SB_SESSION = 0;
 
+    private static final int SB_PARAM_STREAM_VOLUME = 3;
+    private static final int SB_VOLUME_MIN_MB = -10000;
+
     private AudioManager mAudioManager;
     private TelephonyManager mTelephonyManager;
     private AudioEffect mSbEffect;
@@ -44,6 +50,8 @@ public class SoundBoosterStageService extends Service {
     private PhoneStateListener mPhoneStateListener;
     private AudioManager.AudioPlaybackCallback mPlaybackCallback;
     private AudioDeviceCallback mAudioDeviceCallback;
+    private BroadcastReceiver mVolumeReceiver;
+    private int mLastVolumeMb = Integer.MAX_VALUE;
 
     private boolean mLastShouldEnable = false;
     private long mLastUpdateMs = 0;
@@ -135,6 +143,27 @@ public class SoundBoosterStageService extends Service {
         } catch (Exception e) {
             Log.w(TAG, "registerAudioDeviceCallback failed", e);
         }
+
+        mVolumeReceiver =
+                new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        if (intent.getIntExtra(AudioManager.EXTRA_VOLUME_STREAM_TYPE, -1)
+                                == AudioManager.STREAM_MUSIC) {
+                            updateVolume();
+                        }
+                    }
+                };
+        try {
+            registerReceiver(
+                    mVolumeReceiver,
+                    new IntentFilter(AudioManager.VOLUME_CHANGED_ACTION),
+                    null,
+                    mHandler,
+                    Context.RECEIVER_NOT_EXPORTED);
+        } catch (Exception e) {
+            Log.w(TAG, "registerReceiver failed", e);
+        }
     }
 
     private void unregisterListeners() {
@@ -153,6 +182,12 @@ public class SoundBoosterStageService extends Service {
         try {
             if (mAudioDeviceCallback != null) {
                 mAudioManager.unregisterAudioDeviceCallback(mAudioDeviceCallback);
+            }
+        } catch (Exception ignored) {
+        }
+        try {
+            if (mVolumeReceiver != null) {
+                unregisterReceiver(mVolumeReceiver);
             }
         } catch (Exception ignored) {
         }
@@ -352,10 +387,36 @@ public class SoundBoosterStageService extends Service {
                             SB_PRIORITY,
                             SB_SESSION);
             mSbEffect.setEnabled(true);
+            updateVolume();
             Log.i(TAG, "effect created");
         } catch (Exception e) {
             Log.e(TAG, "create failed", e);
             releaseSb();
+        }
+    }
+
+    private synchronized void updateVolume() {
+        if (mSbEffect == null) return;
+        int mb;
+        try {
+            int index = mAudioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
+            float db =
+                    mAudioManager.getStreamVolumeDb(
+                            AudioManager.STREAM_MUSIC,
+                            index,
+                            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER);
+            if (Float.isNaN(db)) return;
+            mb = Math.max(SB_VOLUME_MIN_MB, Math.round(db * 100));
+        } catch (Exception e) {
+            Log.w(TAG, "getStreamVolumeDb failed", e);
+            return;
+        }
+        if (mb == mLastVolumeMb) return;
+        try {
+            mSbEffect.setParameter(SB_PARAM_STREAM_VOLUME, mb);
+            mLastVolumeMb = mb;
+        } catch (Exception e) {
+            Log.w(TAG, "set volume failed", e);
         }
     }
 
@@ -385,5 +446,6 @@ public class SoundBoosterStageService extends Service {
         } catch (Exception ignored) {
         }
         mSbEffect = null;
+        mLastVolumeMb = Integer.MAX_VALUE;
     }
 }

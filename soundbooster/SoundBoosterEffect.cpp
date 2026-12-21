@@ -48,6 +48,7 @@ enum EffectParam {
     PARAM_READ_PARAM = 0,
     PARAM_ROTATION = 1,
     PARAM_FLAT_MOTION = 2,
+    PARAM_STREAM_VOLUME = 3,
 };
 
 class SoundBooster {
@@ -186,6 +187,8 @@ struct SoundBoosterEffect {
     EffectState state;
     int32_t mode;
     float logVolume;
+    float masterVolume;
+    float streamVolume;
     float leftVolume;
     float rightVolume;
     uint32_t curDevice;
@@ -271,7 +274,8 @@ static int SoundBooster_setVolume(SoundBoosterEffect* e, uint32_t* vol) {
     e->leftVolume = left;
     e->rightVolume = right;
     float maxVol = left > right ? left : right;
-    e->logVolume = logf(maxVol + 1e-05f) * 8.68589f;
+    e->masterVolume = logf(maxVol + 1e-05f) * 8.68589f;
+    e->logVolume = e->masterVolume + e->streamVolume;
     return 0;
 }
 
@@ -396,6 +400,12 @@ static int SoundBooster_command(effect_handle_t self, uint32_t cmdCode, uint32_t
                         }
                         return 0;
                     }
+                    case PARAM_STREAM_VOLUME: {
+                        int32_t value = *reinterpret_cast<int32_t*>(param->data + 4);
+                        e->streamVolume = static_cast<float>(value) / 100.0f;
+                        e->logVolume = e->masterVolume + e->streamVolume;
+                        return 0;
+                    }
                     case PARAM_READ_PARAM: {
                         if (e->dsp != nullptr) {
                             e->dsp->readParam();
@@ -478,6 +488,8 @@ static int SoundBoosterLib_Create(const effect_uuid_t* uuid, int32_t sessionId, 
     e->state = EFFECT_STATE_INITIALIZED;
     e->mode = SB_MODE_DEFAULT;
     e->logVolume = -100.0f;
+    e->masterVolume = -100.0f;
+    e->streamVolume = 0.0f;
     e->leftVolume = -100.0f;
     e->rightVolume = 0.0f;
     e->curDevice = 0;
