@@ -8,6 +8,7 @@ package com.samsung.android.soundbooster.stage;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.os.UserHandle;
 import android.util.Log;
 
 public class BootReceiver extends BroadcastReceiver {
@@ -20,12 +21,14 @@ public class BootReceiver extends BroadcastReceiver {
 
         Intent svc = new Intent(context, SoundBoosterStageService.class);
         try {
-            context.startService(svc);
+            context.startServiceAsUser(svc, UserHandle.SYSTEM);
         } catch (Exception e) {
             Log.e(TAG, "start service failed", e);
             // Fallback: try restart broadcast
             try {
-                context.sendBroadcast(new Intent("com.samsung.android.soundbooster.stage.RESTART"));
+                context.sendBroadcastAsUser(
+                        new Intent("com.samsung.android.soundbooster.stage.RESTART"),
+                        UserHandle.SYSTEM);
             } catch (Exception ignored) {
             }
         }

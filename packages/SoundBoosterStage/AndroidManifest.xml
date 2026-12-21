@@ -15,6 +15,7 @@
         android:label="SoundBooster Stage"
         android:persistent="true"
         android:directBootAware="true"
+        android:defaultToDeviceProtectedStorage="true"
         android:allowBackup="false">
 
         <service
