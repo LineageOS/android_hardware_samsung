@@ -508,12 +508,21 @@ ScopedAStatus RadioNetwork::setSystemSelectionChannels(
 ScopedAStatus RadioNetwork::startNetworkScan(int32_t serial,
                                              const network::NetworkScanRequest& request) {
     LOG_CALL << ' ' << request.type << ' ' << request.specifiers.size();
-    constexpr int kMinInterval = 5;
-    constexpr int kMaxInterval = 300;
-    const bool valid = !request.specifiers.empty() &&
+    using Req = network::NetworkScanRequest;
+    const bool validType =
+            request.type == Req::SCAN_TYPE_ONE_SHOT || request.type == Req::SCAN_TYPE_PERIODIC;
+    const bool validPeriodicity = !request.incrementalResults ||
+                                  (request.incrementalResultsPeriodicity >=
+                                           Req::INCREMENTAL_RESULTS_PREIODICITY_RANGE_MIN &&
+                                   request.incrementalResultsPeriodicity <=
+                                           Req::INCREMENTAL_RESULTS_PREIODICITY_RANGE_MAX);
+    const bool valid = validType && !request.specifiers.empty() &&
                        request.specifiers.size() <= kSecMaxRadioAccessNetworks &&
                        request.mccMncs.size() <= kSecMaxScanPlmns &&
-                       request.interval >= kMinInterval && request.interval <= kMaxInterval;
+                       request.interval >= Req::SCAN_INTERVAL_RANGE_MIN &&
+                       request.interval <= Req::SCAN_INTERVAL_RANGE_MAX &&
+                       request.maxSearchTime >= Req::MAX_SEARCH_TIME_RANGE_MIN &&
+                       request.maxSearchTime <= Req::MAX_SEARCH_TIME_RANGE_MAX && validPeriodicity;
     SecNetworkScanRequest scan = {
             // RIL_ScanType is ONE_SHOT = 1, PERIODIC = 2.
             .type = request.type + 1,
