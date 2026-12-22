@@ -1,0 +1,44 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "1d2c2a60_a14e6687",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 25276
+      },
+      "writtenOn": "2026-12-22T18:39:39Z",
+      "side": 1,
+      "message": "I\u0027m not entirely sure in how far this might have an affect on devices that already have 60 FPS recording working, so guarding it by a soong config might be appropriate? On my sm7325 devices it fixes 60 FPS recording which is normally locked to being available to Samsung Camera only.",
+      "revId": "bc2162718f3cdad65cb72fa7a43046f31f1a4911",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c930ce0a_f981508b",
+        "filename": "aidl/camera/device/CameraDeviceSession.cpp",
+        "patchSetId": 1
+      },
+      "lineNbr": 905,
+      "author": {
+        "id": 25276
+      },
+      "writtenOn": "2026-12-22T18:39:39Z",
+      "side": 1,
+      "message": "Unsure whether this should belong in the camera3 header as \"reserved\"",
+      "range": {
+        "startLine": 904,
+        "startChar": 4,
+        "endLine": 905,
+        "endChar": 39
+      },
+      "revId": "bc2162718f3cdad65cb72fa7a43046f31f1a4911",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
