@@ -27,6 +27,19 @@ int64_t elapsedRealtimeMs() {
             .count();
 }
 
+bool validThresholds(int32_t hysteresis, const std::vector<int32_t>& thresholds) {
+    if (hysteresis < 0) {
+        return false;
+    }
+    for (size_t i = 1; i < thresholds.size(); i++) {
+        const int64_t delta = static_cast<int64_t>(thresholds[i]) - thresholds[i - 1];
+        if (delta <= 0 || (hysteresis > 0 && delta <= hysteresis)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 }  // namespace
 
 RadioNetwork::RadioNetwork(RadioSlot& slot) : mSlot(slot) {}
@@ -334,6 +347,12 @@ ScopedAStatus RadioNetwork::setLinkCapacityReportingCriteria(
     if (accessNetwork != AccessNetwork::UTRAN && accessNetwork != AccessNetwork::EUTRAN) {
         sendResponse(&network::IRadioNetworkResponse::setLinkCapacityReportingCriteriaResponse,
                      notSupported(serial));
+        return ok();
+    }
+    if (hysteresisMs < 0 || !validThresholds(hysteresisDlKbps, thresholdsDownlinkKbps) ||
+        !validThresholds(hysteresisUlKbps, thresholdsUplinkKbps)) {
+        sendResponse(&network::IRadioNetworkResponse::setLinkCapacityReportingCriteriaResponse,
+                     responseInfo(serial, RadioError::INVALID_ARGUMENTS));
         return ok();
     }
     std::vector<int> criteria = {hysteresisMs, hysteresisDlKbps, hysteresisUlKbps,
