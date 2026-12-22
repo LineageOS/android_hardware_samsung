@@ -8,6 +8,7 @@
 #include "RadioSlot.h"
 
 #include <android-base/logging.h>
+#include <android-base/properties.h>
 #include <android/binder_manager.h>
 #include <samsung_ril/structs.h>
 
@@ -67,6 +68,40 @@ void RadioSlot::publish() {
     }
     publishService(mSim, mInstance);
     publishService(mVoice, mInstance);
+}
+
+void RadioSlot::onClientRegistered(ClientService service, bool connected) {
+    const auto bit = static_cast<uint8_t>(service);
+    std::lock_guard lock(mClientsMutex);
+    if (connected) {
+        mConnectedClients |= bit;
+    } else {
+        mConnectedClients &= ~bit;
+    }
+}
+
+void RadioSlot::onClientDied(ClientService service) {
+    const auto bit = static_cast<uint8_t>(service);
+    bool allDisconnected = false;
+    {
+        std::lock_guard lock(mClientsMutex);
+        const uint8_t before = mConnectedClients;
+        mConnectedClients &= ~bit;
+        allDisconnected = before != 0 && mConnectedClients == 0;
+    }
+    if (!allDisconnected) {
+        return;
+    }
+    LOG(WARNING) << mInstance << ": telephony client died, resetting vendor RIL";
+    ::android::base::SetProperty("ril.phone.connected." + mInstance, "false");
+    CallStatePublisher::get().reset(mSocket);
+    {
+        std::lock_guard lock(mVendorConfigMutex);
+        if (!mVendorConfig.empty()) {
+            mVendorConfigPending = true;
+        }
+    }
+    VendorRil::get().post([socket = mSocket] { VendorRil::get().onPhoneDied(socket); });
 }
 
 void RadioSlot::request(int id, const void* data, size_t length, ResponseCallback callback) {

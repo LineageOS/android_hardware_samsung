@@ -85,7 +85,13 @@ ScopedAStatus RadioData::setResponseFunctions(
         const std::shared_ptr<data::IRadioDataResponse>& response,
         const std::shared_ptr<data::IRadioDataIndication>& indication) {
     setCallbacks(response, indication);
+    mSlot.onClientRegistered(RadioSlot::ClientService::Data,
+                             response != nullptr || indication != nullptr);
     return ok();
+}
+
+void RadioData::onClientDied() {
+    mSlot.onClientDied(RadioSlot::ClientService::Data);
 }
 
 ScopedAStatus RadioData::responseAcknowledgement() {

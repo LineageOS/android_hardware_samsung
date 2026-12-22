@@ -64,6 +64,7 @@ class RadioMessaging : public messaging::BnRadioMessaging,
     using SendSmsCallback = std::function<void(RIL_Errno error, bool valid,
                                                const messaging::SendSmsResult& result)>;
 
+    void onClientDied() override;
     void sendGsmSms(int id, const messaging::GsmSmsMessage& message, SendSmsCallback callback);
 
     RadioSlot& mSlot;

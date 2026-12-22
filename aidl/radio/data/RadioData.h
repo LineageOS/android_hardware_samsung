@@ -55,6 +55,8 @@ class RadioData : public data::BnRadioData,
     bool onUnsolicited(int id, const void* data, size_t length, RadioIndicationType type);
 
   private:
+    void onClientDied() override;
+
     RadioSlot& mSlot;
 };
 

@@ -40,6 +40,7 @@ class VendorRil {
     void sapRequest(RIL_SOCKET_ID socket, int id, const void* data, size_t length,
                     ResponseCallback callback);
     RIL_RadioState radioState(RIL_SOCKET_ID socket);
+    void onPhoneDied(RIL_SOCKET_ID socket);
     // Runs a task on the timer thread, where requests can be sent.
     void post(std::function<void()> task);
     const char* version();

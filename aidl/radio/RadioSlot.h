@@ -7,6 +7,7 @@
 
 #include <samsung_ril/VendorRil.h>
 
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -29,9 +30,20 @@ class RadioSlot {
     using VendorRil = ::android::hardware::radio::samsung::VendorRil;
     using ResponseCallback = VendorRil::ResponseCallback;
 
+    enum class ClientService : uint8_t {
+        Data = 1 << 0,
+        Messaging = 1 << 1,
+        Modem = 1 << 2,
+        Network = 1 << 3,
+        Sim = 1 << 4,
+        Voice = 1 << 5,
+    };
+
     RadioSlot(RIL_SOCKET_ID socket, std::shared_ptr<RadioConfig> config);
 
     void publish();
+    void onClientRegistered(ClientService service, bool connected);
+    void onClientDied(ClientService service);
 
     void request(int id, const void* data, size_t length, ResponseCallback callback);
     void request(int id, ResponseCallback callback);
@@ -52,6 +64,9 @@ class RadioSlot {
 
     RIL_SOCKET_ID mSocket;
     std::string mInstance;
+
+    std::mutex mClientsMutex;
+    uint8_t mConnectedClients = 0;
 
     std::mutex mVendorConfigMutex;
     std::vector<std::pair<std::string, std::string>> mVendorConfig;

@@ -69,6 +69,8 @@ class RadioVoice : public voice::BnRadioVoice,
     bool onUnsolicited(int id, const void* data, size_t length, RadioIndicationType type);
 
   private:
+    void onClientDied() override;
+
     RadioSlot& mSlot;
 };
 

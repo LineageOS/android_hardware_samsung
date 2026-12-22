@@ -44,6 +44,7 @@ class RadioModem : public modem::BnRadioModem,
     bool onUnsolicited(int id, const void* data, size_t length, RadioIndicationType type);
 
   private:
+    void onClientDied() override;
     modem::RadioState radioState();
 
     RadioSlot& mSlot;
