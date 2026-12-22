@@ -153,9 +153,38 @@ RadioSap::RadioSap(RadioSlot& slot) : mSlot(slot) {
             [this](int id, const void* data, size_t length) { onUnsolicited(id, data, length); });
 }
 
+RadioSap::~RadioSap() {
+    std::lock_guard lock(mMutex);
+    if (mDeathRecipient != nullptr) {
+        if (mCallback != nullptr) {
+            AIBinder_unlinkToDeath(mCallback->asBinder().get(), mDeathRecipient, this);
+        }
+        AIBinder_DeathRecipient_delete(mDeathRecipient);
+    }
+}
+
+void RadioSap::onBinderDied(void* cookie) {
+    auto* self = static_cast<RadioSap*>(cookie);
+    std::lock_guard lock(self->mMutex);
+    if (self->mCallback != nullptr && !AIBinder_isAlive(self->mCallback->asBinder().get())) {
+        self->mCallback.reset();
+    }
+}
+
 ScopedAStatus RadioSap::setCallback(const std::shared_ptr<sap::ISapCallback>& callback) {
     std::lock_guard lock(mMutex);
+    if (mCallback != nullptr && mDeathRecipient != nullptr) {
+        AIBinder_unlinkToDeath(mCallback->asBinder().get(), mDeathRecipient, this);
+    }
     mCallback = callback;
+    if (mCallback != nullptr) {
+        if (mDeathRecipient == nullptr) {
+            mDeathRecipient = AIBinder_DeathRecipient_new(&onBinderDied);
+        }
+        if (mDeathRecipient != nullptr) {
+            AIBinder_linkToDeath(mCallback->asBinder().get(), mDeathRecipient, this);
+        }
+    }
     return ok();
 }
 
