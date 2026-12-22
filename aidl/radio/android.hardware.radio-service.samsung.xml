@@ -11,6 +11,12 @@
         <fqname>IRadioData/slot2</fqname>
     </hal>
     <hal format="aidl">
+        <name>android.hardware.radio.ims</name>
+        <version>4</version>
+        <fqname>IRadioIms/slot1</fqname>
+        <fqname>IRadioIms/slot2</fqname>
+    </hal>
+    <hal format="aidl">
         <name>android.hardware.radio.messaging</name>
         <version>5</version>
         <fqname>IRadioMessaging/slot1</fqname>
