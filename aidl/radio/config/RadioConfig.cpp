@@ -139,6 +139,11 @@ ScopedAStatus RadioConfig::setNumOfLiveModems(int32_t serial, int8_t numOfLiveMo
 
 ScopedAStatus RadioConfig::setPreferredDataModem(int32_t serial, int8_t modemId) {
     LOG_CALL << ' ' << static_cast<int>(modemId);
+    if (modemId < 0 || modemId >= RIL_SOCKET_NUM) {
+        sendResponse(&config::IRadioConfigResponse::setPreferredDataModemResponse,
+                     responseInfo(serial, RadioError::INVALID_ARGUMENTS));
+        return ok();
+    }
     int id = modemId;
     request(SEC_REQUEST_SET_PREFERRED_DATA_MODEM, &id, sizeof(id),
             statusResponse(serial, &config::IRadioConfigResponse::setPreferredDataModemResponse));
