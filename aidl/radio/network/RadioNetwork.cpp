@@ -419,27 +419,59 @@ ScopedAStatus RadioNetwork::setNrDualConnectivityState(
 ScopedAStatus RadioNetwork::setSignalStrengthReportingCriteria(
         int32_t serial, const std::vector<network::SignalThresholdInfo>& signalThresholdInfos) {
     LOG_CALL << ' ' << signalThresholdInfos.size();
-    if (signalThresholdInfos.empty() || signalThresholdInfos[0].hysteresisDb > 2) {
+    if (signalThresholdInfos.empty()) {
         sendResponse(&network::IRadioNetworkResponse::setSignalStrengthReportingCriteriaResponse,
                      responseInfo(serial, RadioError::INVALID_ARGUMENTS));
         return ok();
     }
-    const auto& info = signalThresholdInfos[0];
-    const bool knownMeasurement = info.signalMeasurement >= 1 && info.signalMeasurement <= 8;
-    SecSignalThresholdInfo criteria = {
-            .signalMeasurement = knownMeasurement ? info.signalMeasurement : 0,
-            .hysteresisMs = info.hysteresisMs,
-            .hysteresisDb = info.hysteresisDb,
-            .rat = toRilRadioTechnology(info.ran),
-            .thresholdsLength = static_cast<int>(info.thresholds.size()),
-            .thresholds = info.thresholds.data(),
-            .isEnabled = info.isEnabled,
+    for (const auto& info : signalThresholdInfos) {
+        if (info.hysteresisMs < 0 || info.hysteresisDb > 2 ||
+            !validThresholds(info.hysteresisDb, info.thresholds)) {
+            sendResponse(
+                    &network::IRadioNetworkResponse::setSignalStrengthReportingCriteriaResponse,
+                    responseInfo(serial, RadioError::INVALID_ARGUMENTS));
+            return ok();
+        }
+    }
+    struct Batch {
+        std::mutex mutex;
+        size_t remaining = 0;
+        RIL_Errno error = RIL_E_SUCCESS;
     };
-    mSlot.request(
-            SEC_REQUEST_SET_SIGNAL_STRENGTH_REPORTING_CRITERIA, &criteria, sizeof(criteria),
-            statusResponse(
-                    serial,
-                    &network::IRadioNetworkResponse::setSignalStrengthReportingCriteriaResponse));
+    auto batch = std::make_shared<Batch>();
+    batch->remaining = signalThresholdInfos.size();
+    for (const auto& info : signalThresholdInfos) {
+        const bool knownMeasurement = info.signalMeasurement >= 1 && info.signalMeasurement <= 8;
+        SecSignalThresholdInfo criteria = {
+                .signalMeasurement = knownMeasurement ? info.signalMeasurement : 0,
+                .hysteresisMs = info.hysteresisMs,
+                .hysteresisDb = info.hysteresisDb,
+                .rat = toRilRadioTechnology(info.ran),
+                .thresholdsLength = static_cast<int>(info.thresholds.size()),
+                .thresholds = info.thresholds.data(),
+                .isEnabled = info.isEnabled,
+        };
+        mSlot.request(SEC_REQUEST_SET_SIGNAL_STRENGTH_REPORTING_CRITERIA, &criteria,
+                      sizeof(criteria), [this, serial, batch](auto e, auto, auto) {
+                          RIL_Errno finalError = RIL_E_SUCCESS;
+                          bool done = false;
+                          {
+                              std::lock_guard lock(batch->mutex);
+                              if (batch->error == RIL_E_SUCCESS && e != RIL_E_SUCCESS) {
+                                  batch->error = e;
+                              }
+                              if (--batch->remaining == 0) {
+                                  finalError = batch->error;
+                                  done = true;
+                              }
+                          }
+                          if (done) {
+                              sendResponse(&network::IRadioNetworkResponse::
+                                                   setSignalStrengthReportingCriteriaResponse,
+                                           responseInfo(serial, finalError));
+                          }
+                      });
+    }
     return ok();
 }
 
