@@ -48,9 +48,9 @@ ScopedAStatus RadioSim::changeIccPin2ForApp(int32_t serial, const std::string& o
     LOG_CALL;
     mSlot.requestStrings(RIL_REQUEST_CHANGE_SIM_PIN2, {oldPin2, newPin2, aid},
                          [this, serial](auto e, auto data, auto length) {
-                             respond()->changeIccPin2ForAppResponse(
-                                     responseInfo(serial, e),
-                                     responseInt(data, length).value_or(-1));
+                             sendResponse(&sim::IRadioSimResponse::changeIccPin2ForAppResponse,
+                                          responseInfo(serial, e),
+                                          responseInt(data, length).value_or(-1));
                          });
     return ok();
 }
@@ -60,9 +60,9 @@ ScopedAStatus RadioSim::changeIccPinForApp(int32_t serial, const std::string& ol
     LOG_CALL;
     mSlot.requestStrings(RIL_REQUEST_CHANGE_SIM_PIN, {oldPin, newPin, aid},
                          [this, serial](auto e, auto data, auto length) {
-                             respond()->changeIccPinForAppResponse(
-                                     responseInfo(serial, e),
-                                     responseInt(data, length).value_or(-1));
+                             sendResponse(&sim::IRadioSimResponse::changeIccPinForAppResponse,
+                                          responseInfo(serial, e),
+                                          responseInt(data, length).value_or(-1));
                          });
     return ok();
 }
@@ -71,7 +71,8 @@ ScopedAStatus RadioSim::enableUiccApplications(int32_t serial, bool enable) {
     LOG_CALL << ' ' << enable;
     mSlot.requestInts(SEC_REQUEST_ENABLE_UICC_APPLICATIONS, {enable},
                       [this, serial, enable](auto e, auto, auto) {
-                          respond()->enableUiccApplicationsResponse(responseInfo(serial, e));
+                          sendResponse(&sim::IRadioSimResponse::enableUiccApplicationsResponse,
+                                       responseInfo(serial, e));
                           if (e == RIL_E_SUCCESS) {
                               updateUiccApplicationsEnabled(enable);
                           }
@@ -81,19 +82,21 @@ ScopedAStatus RadioSim::enableUiccApplications(int32_t serial, bool enable) {
 
 ScopedAStatus RadioSim::getAllowedCarriers(int32_t serial) {
     LOG_NOT_SUPPORTED;
-    respond()->getAllowedCarriersResponse(notSupported(serial), {}, {});
+    sendResponse(&sim::IRadioSimResponse::getAllowedCarriersResponse, notSupported(serial), {}, {});
     return ok();
 }
 
 ScopedAStatus RadioSim::getCdmaSubscription(int32_t serial) {
     LOG_NOT_SUPPORTED;
-    respond()->getCdmaSubscriptionResponse(notSupported(serial), {}, {}, {}, {}, {});
+    sendResponse(&sim::IRadioSimResponse::getCdmaSubscriptionResponse, notSupported(serial), {}, {},
+                 {}, {}, {});
     return ok();
 }
 
 ScopedAStatus RadioSim::getCdmaSubscriptionSource(int32_t serial) {
     LOG_NOT_SUPPORTED;
-    respond()->getCdmaSubscriptionSourceResponse(notSupported(serial), {});
+    sendResponse(&sim::IRadioSimResponse::getCdmaSubscriptionSourceResponse, notSupported(serial),
+                 {});
     return ok();
 }
 
@@ -105,9 +108,9 @@ ScopedAStatus RadioSim::getFacilityLockForApp(int32_t serial, const std::string&
                          {facility, password, std::to_string(serviceClass), appId},
                          [this, serial](auto e, auto data, auto length) {
                              const auto response = responseInt(data, length);
-                             respond()->getFacilityLockForAppResponse(
-                                     responseInfo(serial, e, response.has_value()),
-                                     response.value_or(0));
+                             sendResponse(&sim::IRadioSimResponse::getFacilityLockForAppResponse,
+                                          responseInfo(serial, e, response.has_value()),
+                                          response.value_or(0));
                          });
     return ok();
 }
@@ -118,7 +121,8 @@ ScopedAStatus RadioSim::getIccCardStatus(int32_t serial) {
         const auto* status = responseAs<SecCardStatus>(data, length);
         sim::CardStatus cardStatus;
         const bool valid = status != nullptr && convertCardStatus(*status, cardStatus);
-        respond()->getIccCardStatusResponse(responseInfo(serial, e, valid), cardStatus);
+        sendResponse(&sim::IRadioSimResponse::getIccCardStatusResponse,
+                     responseInfo(serial, e, valid), cardStatus);
         if (valid) {
             HybridSlots::get().onCardStatus(mSlot.socket(), cardStatus);
         }
@@ -131,8 +135,8 @@ ScopedAStatus RadioSim::getImsiForApp(int32_t serial, const std::string& aid) {
     mSlot.requestStrings(
             RIL_REQUEST_GET_IMSI, {aid},
             [this, serial](auto e, auto data, auto) {
-                respond()->getImsiForAppResponse(responseInfo(serial, e),
-                                                 toString(static_cast<const char*>(data)));
+                sendResponse(&sim::IRadioSimResponse::getImsiForAppResponse,
+                             responseInfo(serial, e), toString(static_cast<const char*>(data)));
             },
             false);
     return ok();
@@ -140,13 +144,14 @@ ScopedAStatus RadioSim::getImsiForApp(int32_t serial, const std::string& aid) {
 
 ScopedAStatus RadioSim::getSimPhonebookCapacity(int32_t serial) {
     LOG_NOT_SUPPORTED;
-    respond()->getSimPhonebookCapacityResponse(notSupported(serial), {});
+    sendResponse(&sim::IRadioSimResponse::getSimPhonebookCapacityResponse, notSupported(serial),
+                 {});
     return ok();
 }
 
 ScopedAStatus RadioSim::getSimPhonebookRecords(int32_t serial) {
     LOG_NOT_SUPPORTED;
-    respond()->getSimPhonebookRecordsResponse(notSupported(serial));
+    sendResponse(&sim::IRadioSimResponse::getSimPhonebookRecordsResponse, notSupported(serial));
     return ok();
 }
 
@@ -174,8 +179,9 @@ ScopedAStatus RadioSim::iccIoForApp(int32_t serial, const sim::IccIo& iccIo) {
     mSlot.request(RIL_REQUEST_SIM_IO, &io, sizeof(io),
                   [this, serial](auto e, auto data, auto length) {
                       const auto* result = responseAs<RIL_SIM_IO_Response>(data, length);
-                      respond()->iccIoForAppResponse(responseInfo(serial, e, result != nullptr),
-                                                     convertIccIoResult(result));
+                      sendResponse(&sim::IRadioSimResponse::iccIoForAppResponse,
+                                   responseInfo(serial, e, result != nullptr),
+                                   convertIccIoResult(result));
                   });
     return ok();
 }
@@ -193,9 +199,9 @@ ScopedAStatus RadioSim::iccOpenLogicalChannel(int32_t serial, const std::string&
                       for (size_t i = 1; i < ints.size(); i++) {
                           selectResponse.push_back(static_cast<uint8_t>(ints[i]));
                       }
-                      respond()->iccOpenLogicalChannelResponse(
-                              responseInfo(serial, e, !ints.empty()), ints.empty() ? -1 : ints[0],
-                              selectResponse);
+                      sendResponse(&sim::IRadioSimResponse::iccOpenLogicalChannelResponse,
+                                   responseInfo(serial, e, !ints.empty()),
+                                   ints.empty() ? -1 : ints[0], selectResponse);
                   });
     return ok();
 }
@@ -238,9 +244,9 @@ ScopedAStatus RadioSim::requestIccSimAuthentication(int32_t serial, int32_t auth
     mSlot.request(RIL_REQUEST_SIM_AUTHENTICATION, &auth, sizeof(auth),
                   [this, serial](auto e, auto data, auto length) {
                       const auto* result = responseAs<RIL_SIM_IO_Response>(data, length);
-                      respond()->requestIccSimAuthenticationResponse(
-                              responseInfo(serial, e, result != nullptr),
-                              convertIccIoResult(result));
+                      sendResponse(&sim::IRadioSimResponse::requestIccSimAuthenticationResponse,
+                                   responseInfo(serial, e, result != nullptr),
+                                   convertIccIoResult(result));
                   });
     return ok();
 }
@@ -249,9 +255,9 @@ ScopedAStatus RadioSim::sendEnvelope(int32_t serial, const std::string& contents
     LOG_CALL;
     mSlot.requestString(RIL_REQUEST_STK_SEND_ENVELOPE_COMMAND, contents,
                         [this, serial](auto e, auto data, auto) {
-                            respond()->sendEnvelopeResponse(
-                                    responseInfo(serial, e),
-                                    toString(static_cast<const char*>(data)));
+                            sendResponse(&sim::IRadioSimResponse::sendEnvelopeResponse,
+                                         responseInfo(serial, e),
+                                         toString(static_cast<const char*>(data)));
                         });
     return ok();
 }
@@ -261,9 +267,9 @@ ScopedAStatus RadioSim::sendEnvelopeWithStatus(int32_t serial, const std::string
     mSlot.requestString(RIL_REQUEST_STK_SEND_ENVELOPE_WITH_STATUS, contents,
                         [this, serial](auto e, auto data, auto length) {
                             const auto* result = responseAs<RIL_SIM_IO_Response>(data, length);
-                            respond()->sendEnvelopeWithStatusResponse(
-                                    responseInfo(serial, e, result != nullptr),
-                                    convertIccIoResult(result));
+                            sendResponse(&sim::IRadioSimResponse::sendEnvelopeWithStatusResponse,
+                                         responseInfo(serial, e, result != nullptr),
+                                         convertIccIoResult(result));
                         });
     return ok();
 }
@@ -280,21 +286,22 @@ ScopedAStatus RadioSim::sendTerminalResponseToSim(int32_t serial,
 ScopedAStatus RadioSim::setAllowedCarriers(int32_t serial, const sim::CarrierRestrictions& carriers,
                                            sim::SimLockMultiSimPolicy multiSimPolicy) {
     LOG_NOT_SUPPORTED;
-    respond()->setAllowedCarriersResponse(notSupported(serial));
+    sendResponse(&sim::IRadioSimResponse::setAllowedCarriersResponse, notSupported(serial));
     return ok();
 }
 
 ScopedAStatus RadioSim::setCarrierInfoForImsiEncryption(
         int32_t serial, const sim::ImsiEncryptionInfo& imsiEncryptionInfo) {
     LOG_NOT_SUPPORTED;
-    respond()->setCarrierInfoForImsiEncryptionResponse(notSupported(serial));
+    sendResponse(&sim::IRadioSimResponse::setCarrierInfoForImsiEncryptionResponse,
+                 notSupported(serial));
     return ok();
 }
 
 ScopedAStatus RadioSim::setCdmaSubscriptionSource(int32_t serial,
                                                   sim::CdmaSubscriptionSource cdmaSub) {
     LOG_NOT_SUPPORTED;
-    respond()->setCdmaSubscriptionSourceResponse(notSupported(serial));
+    sendResponse(&sim::IRadioSimResponse::setCdmaSubscriptionSourceResponse, notSupported(serial));
     return ok();
 }
 
@@ -306,21 +313,21 @@ ScopedAStatus RadioSim::setFacilityLockForApp(int32_t serial, const std::string&
             RIL_REQUEST_SET_FACILITY_LOCK,
             {facility, lockState ? "1" : "0", password, std::to_string(serviceClass), appId},
             [this, serial](auto e, auto data, auto length) {
-                respond()->setFacilityLockForAppResponse(responseInfo(serial, e),
-                                                         responseInt(data, length).value_or(-1));
+                sendResponse(&sim::IRadioSimResponse::setFacilityLockForAppResponse,
+                             responseInfo(serial, e), responseInt(data, length).value_or(-1));
             });
     return ok();
 }
 
 ScopedAStatus RadioSim::setSimCardPower(int32_t serial, sim::CardPowerState powerUp) {
     LOG_NOT_SUPPORTED;
-    respond()->setSimCardPowerResponse(notSupported(serial));
+    sendResponse(&sim::IRadioSimResponse::setSimCardPowerResponse, notSupported(serial));
     return ok();
 }
 
 ScopedAStatus RadioSim::setUiccSubscription(int32_t serial, const sim::SelectUiccSub& uiccSub) {
     LOG_NOT_SUPPORTED;
-    respond()->setUiccSubscriptionResponse(notSupported(serial));
+    sendResponse(&sim::IRadioSimResponse::setUiccSubscriptionResponse, notSupported(serial));
     return ok();
 }
 
@@ -329,9 +336,9 @@ ScopedAStatus RadioSim::supplyIccPin2ForApp(int32_t serial, const std::string& p
     LOG_CALL;
     mSlot.requestStrings(RIL_REQUEST_ENTER_SIM_PIN2, {pin2, aid},
                          [this, serial](auto e, auto data, auto length) {
-                             respond()->supplyIccPin2ForAppResponse(
-                                     responseInfo(serial, e),
-                                     responseInt(data, length).value_or(-1));
+                             sendResponse(&sim::IRadioSimResponse::supplyIccPin2ForAppResponse,
+                                          responseInfo(serial, e),
+                                          responseInt(data, length).value_or(-1));
                          });
     return ok();
 }
@@ -341,8 +348,8 @@ ScopedAStatus RadioSim::supplyIccPinForApp(int32_t serial, const std::string& pi
     LOG_CALL;
     mSlot.requestStrings(
             RIL_REQUEST_ENTER_SIM_PIN, {pin, aid}, [this, serial](auto e, auto data, auto length) {
-                respond()->supplyIccPinForAppResponse(responseInfo(serial, e),
-                                                      responseInt(data, length).value_or(-1));
+                sendResponse(&sim::IRadioSimResponse::supplyIccPinForAppResponse,
+                             responseInfo(serial, e), responseInt(data, length).value_or(-1));
             });
     return ok();
 }
@@ -352,9 +359,9 @@ ScopedAStatus RadioSim::supplyIccPuk2ForApp(int32_t serial, const std::string& p
     LOG_CALL;
     mSlot.requestStrings(RIL_REQUEST_ENTER_SIM_PUK2, {puk2, pin2, aid},
                          [this, serial](auto e, auto data, auto length) {
-                             respond()->supplyIccPuk2ForAppResponse(
-                                     responseInfo(serial, e),
-                                     responseInt(data, length).value_or(-1));
+                             sendResponse(&sim::IRadioSimResponse::supplyIccPuk2ForAppResponse,
+                                          responseInfo(serial, e),
+                                          responseInt(data, length).value_or(-1));
                          });
     return ok();
 }
@@ -364,9 +371,9 @@ ScopedAStatus RadioSim::supplyIccPukForApp(int32_t serial, const std::string& pu
     LOG_CALL;
     mSlot.requestStrings(RIL_REQUEST_ENTER_SIM_PUK, {puk, pin, aid},
                          [this, serial](auto e, auto data, auto length) {
-                             respond()->supplyIccPukForAppResponse(
-                                     responseInfo(serial, e),
-                                     responseInt(data, length).value_or(-1));
+                             sendResponse(&sim::IRadioSimResponse::supplyIccPukForAppResponse,
+                                          responseInfo(serial, e),
+                                          responseInt(data, length).value_or(-1));
                          });
     return ok();
 }
@@ -374,14 +381,16 @@ ScopedAStatus RadioSim::supplyIccPukForApp(int32_t serial, const std::string& pu
 ScopedAStatus RadioSim::supplySimDepersonalization(int32_t serial, sim::PersoSubstate persoType,
                                                    const std::string& controlKey) {
     LOG_NOT_SUPPORTED;
-    respond()->supplySimDepersonalizationResponse(notSupported(serial), {}, {});
+    sendResponse(&sim::IRadioSimResponse::supplySimDepersonalizationResponse, notSupported(serial),
+                 {}, 0);
     return ok();
 }
 
 ScopedAStatus RadioSim::updateSimPhonebookRecords(int32_t serial,
                                                   const sim::PhonebookRecordInfo& recordInfo) {
     LOG_NOT_SUPPORTED;
-    respond()->updateSimPhonebookRecordsResponse(notSupported(serial), {});
+    sendResponse(&sim::IRadioSimResponse::updateSimPhonebookRecordsResponse, notSupported(serial),
+                 0);
     return ok();
 }
 
@@ -411,10 +420,11 @@ void RadioSim::transmitApdu(int32_t serial, int request, const sim::SimApdu& mes
                       const auto* result = responseAs<RIL_SIM_IO_Response>(data, length);
                       const auto info = responseInfo(serial, e, result != nullptr);
                       if (request == RIL_REQUEST_SIM_TRANSMIT_APDU_BASIC) {
-                          respond()->iccTransmitApduBasicChannelResponse(
-                                  info, convertIccIoResult(result));
+                          sendResponse(&sim::IRadioSimResponse::iccTransmitApduBasicChannelResponse,
+                                       info, convertIccIoResult(result));
                       } else {
-                          respond()->iccTransmitApduLogicalChannelResponse(
+                          sendResponse(
+                                  &sim::IRadioSimResponse::iccTransmitApduLogicalChannelResponse,
                                   info, convertIccIoResult(result));
                       }
                   });

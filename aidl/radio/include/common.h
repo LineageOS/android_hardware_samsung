@@ -18,6 +18,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace aidl::android::hardware::radio::samsung {
@@ -68,12 +69,26 @@ class RadioService {
     virtual ~RadioService() = default;
 
   protected:
+    template <typename T>
+    struct NonDeduced {
+        using type = T;
+    };
+
+    template <typename... Params>
+    void sendResponse(::ndk::ScopedAStatus (Response::*method)(Params...),
+                      typename NonDeduced<Params>::type... args) {
+        if (const auto response = respond()) {
+            const auto status = (response.get()->*method)(std::forward<Params>(args)...);
+            if (!status.isOk()) {
+                LOG(ERROR) << "Response callback failed: " << status.getDescription();
+            }
+        }
+    }
+
     template <typename Method>
     ResponseCallback statusResponse(int32_t serial, Method method) {
         return [this, serial, method](RIL_Errno error, const void*, size_t) {
-            if (const auto response = respond()) {
-                (response.get()->*method)(responseInfo(serial, error));
-            }
+            sendResponse(method, responseInfo(serial, error));
         };
     }
 
@@ -81,10 +96,8 @@ class RadioService {
     ResponseCallback intResponse(int32_t serial, Method method) {
         return [this, serial, method](RIL_Errno error, const void* data, size_t length) {
             const auto value = responseInt(data, length);
-            if (const auto response = respond()) {
-                (response.get()->*method)(responseInfo(serial, error, value.has_value()),
-                                          static_cast<Value>(value.value_or(0)));
-            }
+            sendResponse(method, responseInfo(serial, error, value.has_value()),
+                         static_cast<Value>(value.value_or(0)));
         };
     }
 

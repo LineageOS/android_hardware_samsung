@@ -71,15 +71,17 @@ ScopedAStatus RadioConfig::getHalDeviceCapabilities(int32_t serial) {
     request(SEC_REQUEST_GET_HAL_DEVICE_CAPABILITIES, nullptr, 0,
             [this, serial](auto e, auto data, auto length) {
                 const auto reduced = responseInt(data, length);
-                respond()->getHalDeviceCapabilitiesResponse(
-                        responseInfo(serial, e, reduced.has_value()), reduced.value_or(0) == 1);
+                sendResponse(&config::IRadioConfigResponse::getHalDeviceCapabilitiesResponse,
+                             responseInfo(serial, e, reduced.has_value()),
+                             reduced.value_or(0) == 1);
             });
     return ok();
 }
 
 ScopedAStatus RadioConfig::getNumOfLiveModems(int32_t serial) {
     LOG_NOT_SUPPORTED;
-    respond()->getNumOfLiveModemsResponse(notSupported(serial), {});
+    sendResponse(&config::IRadioConfigResponse::getNumOfLiveModemsResponse, notSupported(serial),
+                 0);
     return ok();
 }
 
@@ -102,8 +104,8 @@ ScopedAStatus RadioConfig::getPhoneCapability(int32_t serial) {
                                         std::max(rilCapability->numLogicalModems, 0));
                     }
                 }
-                respond()->getPhoneCapabilityResponse(
-                        responseInfo(serial, e, rilCapability != nullptr), capability);
+                sendResponse(&config::IRadioConfigResponse::getPhoneCapabilityResponse,
+                             responseInfo(serial, e, rilCapability != nullptr), capability);
             });
     return ok();
 }
@@ -117,21 +119,21 @@ ScopedAStatus RadioConfig::getSimSlotsStatus(int32_t serial) {
                     UiccSlots::get().update(*list);
                 } else if (slotStatusUnsupported(e)) {
                     if (const auto slots = HybridSlots::get().slotStatusUnsupported()) {
-                        respond()->getSimSlotsStatusResponse(responseInfo(serial, RIL_E_SUCCESS),
-                                                             *slots);
+                        sendResponse(&config::IRadioConfigResponse::getSimSlotsStatusResponse,
+                                     responseInfo(serial, RIL_E_SUCCESS), *slots);
                         return;
                     }
                 }
-                respond()->getSimSlotsStatusResponse(
-                        responseInfo(serial, e, list != nullptr),
-                        HybridSlots::get().present(convertSlotStatus(list)));
+                sendResponse(&config::IRadioConfigResponse::getSimSlotsStatusResponse,
+                             responseInfo(serial, e, list != nullptr),
+                             HybridSlots::get().present(convertSlotStatus(list)));
             });
     return ok();
 }
 
 ScopedAStatus RadioConfig::setNumOfLiveModems(int32_t serial, int8_t numOfLiveModems) {
     LOG_NOT_SUPPORTED;
-    respond()->setNumOfLiveModemsResponse(notSupported(serial));
+    sendResponse(&config::IRadioConfigResponse::setNumOfLiveModemsResponse, notSupported(serial));
     return ok();
 }
 
@@ -157,7 +159,8 @@ ScopedAStatus RadioConfig::setSimSlotsMapping(int32_t serial,
     request(SEC_REQUEST_SET_LOGICAL_TO_PHYSICAL_SLOT_MAPPING, pointers.data(),
             pointers.size() * sizeof(SecSlotMapping*), [this, serial](auto e, auto, auto) {
                 const auto respondWith = [this, serial](RIL_Errno error) {
-                    respond()->setSimSlotsMappingResponse(responseInfo(serial, error));
+                    sendResponse(&config::IRadioConfigResponse::setSimSlotsMappingResponse,
+                                 responseInfo(serial, error));
                 };
                 auto actions = HybridSlots::get().switchActions();
                 if (e == RIL_E_SUCCESS || actions.empty()) {
@@ -197,26 +200,27 @@ void RadioConfig::switchHybridSlot(std::vector<uint8_t> actions,
 
 ScopedAStatus RadioConfig::getSimultaneousCallingSupport(int32_t serial) {
     LOG_NOT_SUPPORTED;
-    respond()->getSimultaneousCallingSupportResponse(notSupported(serial), {});
+    sendResponse(&config::IRadioConfigResponse::getSimultaneousCallingSupportResponse,
+                 notSupported(serial), {});
     return ok();
 }
 
 ScopedAStatus RadioConfig::getSimTypeInfo(int32_t serial) {
     LOG_NOT_SUPPORTED;
-    respond()->getSimTypeInfoResponse(notSupported(serial), {});
+    sendResponse(&config::IRadioConfigResponse::getSimTypeInfoResponse, notSupported(serial), {});
     return ok();
 }
 
 ScopedAStatus RadioConfig::setSimType(int32_t serial,
                                       const std::vector<config::SimType>& simTypes) {
     LOG_NOT_SUPPORTED;
-    respond()->setSimTypeResponse(notSupported(serial));
+    sendResponse(&config::IRadioConfigResponse::setSimTypeResponse, notSupported(serial));
     return ok();
 }
 
 ScopedAStatus RadioConfig::rebootModem(int32_t serial) {
     LOG_NOT_SUPPORTED;
-    respond()->rebootModemResponse(notSupported(serial));
+    sendResponse(&config::IRadioConfigResponse::rebootModemResponse, notSupported(serial));
     return ok();
 }
 

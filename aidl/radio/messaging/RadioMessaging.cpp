@@ -97,7 +97,8 @@ ScopedAStatus RadioMessaging::acknowledgeIncomingGsmSmsWithPdu(int32_t serial, b
 ScopedAStatus RadioMessaging::acknowledgeLastIncomingCdmaSms(int32_t serial,
                                                              const messaging::CdmaSmsAck& smsAck) {
     LOG_NOT_SUPPORTED;
-    respond()->acknowledgeLastIncomingCdmaSmsResponse(notSupported(serial));
+    sendResponse(&messaging::IRadioMessagingResponse::acknowledgeLastIncomingCdmaSmsResponse,
+                 notSupported(serial));
     return ok();
 }
 
@@ -114,7 +115,8 @@ ScopedAStatus RadioMessaging::acknowledgeLastIncomingGsmSms(
 
 ScopedAStatus RadioMessaging::deleteSmsOnRuim(int32_t serial, int32_t index) {
     LOG_NOT_SUPPORTED;
-    respond()->deleteSmsOnRuimResponse(notSupported(serial));
+    sendResponse(&messaging::IRadioMessagingResponse::deleteSmsOnRuimResponse,
+                 notSupported(serial));
     return ok();
 }
 
@@ -128,7 +130,8 @@ ScopedAStatus RadioMessaging::deleteSmsOnSim(int32_t serial, int32_t index) {
 
 ScopedAStatus RadioMessaging::getCdmaBroadcastConfig(int32_t serial) {
     LOG_NOT_SUPPORTED;
-    respond()->getCdmaBroadcastConfigResponse(notSupported(serial), {});
+    sendResponse(&messaging::IRadioMessagingResponse::getCdmaBroadcastConfigResponse,
+                 notSupported(serial), {});
     return ok();
 }
 
@@ -153,7 +156,8 @@ ScopedAStatus RadioMessaging::getGsmBroadcastConfig(int32_t serial) {
                     .selected = list[i]->selected != 0,
             });
         }
-        respond()->getGsmBroadcastConfigResponse(responseInfo(serial, e, valid), configs);
+        sendResponse(&messaging::IRadioMessagingResponse::getGsmBroadcastConfigResponse,
+                     responseInfo(serial, e, valid), configs);
     });
     return ok();
 }
@@ -167,7 +171,8 @@ ScopedAStatus RadioMessaging::getSmscAddress(int32_t serial) {
         const auto* text = static_cast<const char*>(data);
         const bool valid = text != nullptr && length > 0 && length <= kMaxSmscLength &&
                            normalizeSmscAddress({text, strnlen(text, length)}, &address);
-        respond()->getSmscAddressResponse(responseInfo(serial, e, valid), address);
+        sendResponse(&messaging::IRadioMessagingResponse::getSmscAddressResponse,
+                     responseInfo(serial, e, valid), address);
     });
     return ok();
 }
@@ -183,14 +188,16 @@ ScopedAStatus RadioMessaging::reportSmsMemoryStatus(int32_t serial, bool availab
 
 ScopedAStatus RadioMessaging::sendCdmaSms(int32_t serial, const messaging::CdmaSmsMessage& sms) {
     LOG_NOT_SUPPORTED;
-    respond()->sendCdmaSmsResponse(notSupported(serial), {});
+    sendResponse(&messaging::IRadioMessagingResponse::sendCdmaSmsResponse, notSupported(serial),
+                 {});
     return ok();
 }
 
 ScopedAStatus RadioMessaging::sendCdmaSmsExpectMore(int32_t serial,
                                                     const messaging::CdmaSmsMessage& sms) {
     LOG_NOT_SUPPORTED;
-    respond()->sendCdmaSmsExpectMoreResponse(notSupported(serial), {});
+    sendResponse(&messaging::IRadioMessagingResponse::sendCdmaSmsExpectMoreResponse,
+                 notSupported(serial), {});
     return ok();
 }
 
@@ -198,12 +205,14 @@ ScopedAStatus RadioMessaging::sendImsSms(int32_t serial, const messaging::ImsSms
     LOG_CALL << ' ' << toString(message.tech) << ' ' << message.retry;
     // The modem has no IMS registration, so send over CS.
     if (message.tech != RadioTechnologyFamily::THREE_GPP || message.gsmMessage.empty()) {
-        respond()->sendImsSmsResponse(responseInfo(serial, RadioError::INVALID_ARGUMENTS), {});
+        sendResponse(&messaging::IRadioMessagingResponse::sendImsSmsResponse,
+                     responseInfo(serial, RadioError::INVALID_ARGUMENTS), {});
         return ok();
     }
     sendGsmSms(RIL_REQUEST_SEND_SMS, message.gsmMessage[0],
                [this, serial](RIL_Errno e, bool valid, const messaging::SendSmsResult& result) {
-                   respond()->sendImsSmsResponse(responseInfo(serial, e, valid), result);
+                   sendResponse(&messaging::IRadioMessagingResponse::sendImsSmsResponse,
+                                responseInfo(serial, e, valid), result);
                });
     return ok();
 }
@@ -212,7 +221,8 @@ ScopedAStatus RadioMessaging::sendSms(int32_t serial, const messaging::GsmSmsMes
     LOG_CALL;
     sendGsmSms(RIL_REQUEST_SEND_SMS, message,
                [this, serial](RIL_Errno e, bool valid, const messaging::SendSmsResult& result) {
-                   respond()->sendSmsResponse(responseInfo(serial, e, valid), result);
+                   sendResponse(&messaging::IRadioMessagingResponse::sendSmsResponse,
+                                responseInfo(serial, e, valid), result);
                });
     return ok();
 }
@@ -222,21 +232,24 @@ ScopedAStatus RadioMessaging::sendSmsExpectMore(int32_t serial,
     LOG_CALL;
     sendGsmSms(RIL_REQUEST_SEND_SMS_EXPECT_MORE, message,
                [this, serial](RIL_Errno e, bool valid, const messaging::SendSmsResult& result) {
-                   respond()->sendSmsExpectMoreResponse(responseInfo(serial, e, valid), result);
+                   sendResponse(&messaging::IRadioMessagingResponse::sendSmsExpectMoreResponse,
+                                responseInfo(serial, e, valid), result);
                });
     return ok();
 }
 
 ScopedAStatus RadioMessaging::setCdmaBroadcastActivation(int32_t serial, bool activate) {
     LOG_NOT_SUPPORTED;
-    respond()->setCdmaBroadcastActivationResponse(notSupported(serial));
+    sendResponse(&messaging::IRadioMessagingResponse::setCdmaBroadcastActivationResponse,
+                 notSupported(serial));
     return ok();
 }
 
 ScopedAStatus RadioMessaging::setCdmaBroadcastConfig(
         int32_t serial, const std::vector<messaging::CdmaBroadcastSmsConfigInfo>& configInfo) {
     LOG_NOT_SUPPORTED;
-    respond()->setCdmaBroadcastConfigResponse(notSupported(serial));
+    sendResponse(&messaging::IRadioMessagingResponse::setCdmaBroadcastConfigResponse,
+                 notSupported(serial));
     return ok();
 }
 
@@ -286,7 +299,8 @@ ScopedAStatus RadioMessaging::setSmscAddress(int32_t serial, const std::string& 
 ScopedAStatus RadioMessaging::writeSmsToRuim(int32_t serial,
                                              const messaging::CdmaSmsWriteArgs& cdmaSms) {
     LOG_NOT_SUPPORTED;
-    respond()->writeSmsToRuimResponse(notSupported(serial), {});
+    sendResponse(&messaging::IRadioMessagingResponse::writeSmsToRuimResponse, notSupported(serial),
+                 0);
     return ok();
 }
 
@@ -301,8 +315,8 @@ ScopedAStatus RadioMessaging::writeSmsToSim(int32_t serial,
     mSlot.request(RIL_REQUEST_WRITE_SMS_TO_SIM, &args, sizeof(args),
                   [this, serial](auto e, auto data, auto length) {
                       const auto index = responseInt(data, length);
-                      respond()->writeSmsToSimResponse(responseInfo(serial, e, index.has_value()),
-                                                       index.value_or(-1));
+                      sendResponse(&messaging::IRadioMessagingResponse::writeSmsToSimResponse,
+                                   responseInfo(serial, e, index.has_value()), index.value_or(-1));
                   });
     return ok();
 }
