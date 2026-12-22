@@ -593,8 +593,21 @@ bool toSecRadioAccessSpecifier(const network::RadioAccessSpecifier& specifier,
         default:
             break;
     }
-    if (bands.size() > kSecMaxBands || specifier.channels.size() > kSecMaxChannels) {
+    if (out.radioAccessNetwork == 0 || bands.size() > kSecMaxBands ||
+        specifier.channels.size() > kSecMaxChannels) {
         return false;
+    }
+    for (const int channel : specifier.channels) {
+        if (channel < 0) {
+            return false;
+        }
+        if (specifier.accessNetwork == AccessNetwork::EUTRAN) {
+            const int band = eutranBand(channel);
+            if (band == 0 ||
+                (!bands.empty() && std::find(bands.begin(), bands.end(), band) == bands.end())) {
+                return false;
+            }
+        }
     }
     out.bandsLength = bands.size();
     std::copy(bands.begin(), bands.end(), out.bands);
