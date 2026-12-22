@@ -77,9 +77,27 @@ ScopedAStatus RadioModem::getHardwareConfig(int32_t serial) {
 }
 
 ScopedAStatus RadioModem::getModemActivityInfo(int32_t serial) {
-    LOG_NOT_SUPPORTED;
-    sendResponse(&modem::IRadioModemResponse::getModemActivityInfoResponse, notSupported(serial),
-                 {});
+    LOG_CALL;
+    mSlot.request(RIL_REQUEST_GET_ACTIVITY_INFO, [this, serial](auto e, auto data, auto length) {
+        const auto* stats = responseAs<RIL_ActivityStatsInfo>(data, length);
+        modem::ActivityStatsInfo info;
+        if (stats != nullptr) {
+            modem::ActivityStatsTechSpecificInfo tech = {
+                    .rat = AccessNetwork::UNKNOWN,
+                    .frequencyRange = modem::ActivityStatsTechSpecificInfo::FREQUENCY_RANGE_UNKNOWN,
+                    .txmModetimeMs = {stats->tx_mode_time_ms,
+                                      stats->tx_mode_time_ms + RIL_NUM_TX_POWER_LEVELS},
+                    .rxModeTimeMs = static_cast<int32_t>(stats->rx_mode_time_ms),
+            };
+            info = {
+                    .sleepModeTimeMs = static_cast<int32_t>(stats->sleep_mode_time_ms),
+                    .idleModeTimeMs = static_cast<int32_t>(stats->idle_mode_time_ms),
+                    .techSpecificInfo = {std::move(tech)},
+            };
+        }
+        sendResponse(&modem::IRadioModemResponse::getModemActivityInfoResponse,
+                     responseInfo(serial, e, stats != nullptr), info);
+    });
     return ok();
 }
 
