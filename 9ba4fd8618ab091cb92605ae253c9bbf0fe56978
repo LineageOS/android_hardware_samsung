@@ -69,6 +69,24 @@
       "parentUuid": "b4e9a973_2480e6b2",
       "revId": "9ba4fd8618ab091cb92605ae253c9bbf0fe56978",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "50837303_221758f7",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 25276
+      },
+      "writtenOn": "2026-12-22T18:41:55Z",
+      "side": 1,
+      "message": "I solved that high_fps_video_client \u003d 1 case by simpy doing this which successfully unlocks 60 FPS recording on my devices: https://review.lineageos.org/c/LineageOS/android_hardware_samsung/+/523640",
+      "parentUuid": "681f5e12_5cb4d5de",
+      "revId": "9ba4fd8618ab091cb92605ae253c9bbf0fe56978",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ],
   "submitRequirementResults": [
