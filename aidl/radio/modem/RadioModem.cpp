@@ -196,14 +196,11 @@ bool RadioModem::onUnsolicited(int id, const void* data, size_t length, RadioInd
     }
     switch (id) {
         case RIL_UNSOL_RESPONSE_RADIO_STATE_CHANGED:
-            indication->radioStateChanged(type, radioState());
-            return true;
+            return indication->radioStateChanged(type, radioState()).isOk();
         case RIL_UNSOL_RIL_CONNECTED:
-            indication->rilConnected(type);
-            return true;
+            return indication->rilConnected(type).isOk();
         case RIL_UNSOL_MODEM_RESTART:
-            indication->modemReset(type, toString(static_cast<const char*>(data)));
-            return true;
+            return indication->modemReset(type, toString(static_cast<const char*>(data))).isOk();
         default:
             LOG(DEBUG) << "Unhandled unsolicited " << id << " (" << length << " bytes)";
     }

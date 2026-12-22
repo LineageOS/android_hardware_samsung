@@ -528,24 +528,25 @@ bool RadioVoice::onUnsolicited(int id, const void* data, size_t length, RadioInd
     }
     switch (id) {
         case RIL_UNSOL_RESPONSE_CALL_STATE_CHANGED:
-            indication->callStateChanged(type);
-            return true;
+            return indication->callStateChanged(type).isOk();
         case RIL_UNSOL_ON_USSD:
         case RIL_UNSOL_ON_USSD_REQUEST: {
             const auto* strings = static_cast<char* const*>(data);
             if (strings != nullptr && length == 2 * sizeof(char*)) {
-                indication->onUssd(type,
-                                   static_cast<voice::UssdModeType>(
-                                           strings[0] != nullptr ? atoi(strings[0]) : 0),
-                                   toString(strings[1]));
+                return indication
+                        ->onUssd(type,
+                                 static_cast<voice::UssdModeType>(
+                                         strings[0] != nullptr ? atoi(strings[0]) : 0),
+                                 toString(strings[1]))
+                        .isOk();
             }
-            return true;
+            return false;
         }
         case RIL_UNSOL_STK_CALL_SETUP:
             if (const auto timeout = responseInt(data, length)) {
-                indication->stkCallSetup(type, *timeout);
+                return indication->stkCallSetup(type, *timeout).isOk();
             }
-            return true;
+            return false;
         case RIL_UNSOL_CALL_RING: {
             const auto* record = responseAs<RIL_CDMA_SignalInfoRecord>(data, length);
             voice::CdmaSignalInfoRecord info;
@@ -557,46 +558,44 @@ bool RadioVoice::onUnsolicited(int id, const void* data, size_t length, RadioInd
                         .signal = static_cast<int8_t>(record->signal),
                 };
             }
-            indication->callRing(type, record == nullptr, info);
-            return true;
+            return indication->callRing(type, record == nullptr, info).isOk();
         }
         case RIL_UNSOL_ENTER_EMERGENCY_CALLBACK_MODE:
-            indication->enterEmergencyCallbackMode(type);
-            return true;
+            return indication->enterEmergencyCallbackMode(type).isOk();
         case RIL_UNSOL_EXIT_EMERGENCY_CALLBACK_MODE:
-            indication->exitEmergencyCallbackMode(type);
-            return true;
+            return indication->exitEmergencyCallbackMode(type).isOk();
         case RIL_UNSOL_RINGBACK_TONE:
             if (const auto start = responseInt(data, length)) {
-                indication->indicateRingbackTone(type, *start != 0);
+                return indication->indicateRingbackTone(type, *start != 0).isOk();
             }
-            return true;
+            return false;
         case RIL_UNSOL_RESEND_INCALL_MUTE:
-            indication->resendIncallMute(type);
-            return true;
+            return indication->resendIncallMute(type).isOk();
         case RIL_UNSOL_SRVCC_STATE_NOTIFY:
             if (const auto state = responseInt(data, length)) {
-                indication->srvccStateNotify(type, static_cast<voice::SrvccState>(*state));
+                return indication->srvccStateNotify(type, static_cast<voice::SrvccState>(*state))
+                        .isOk();
             }
-            return true;
+            return false;
         case RIL_UNSOL_ON_SS:
             if (const auto* ss = responseAs<RIL_StkCcUnsolSsResponse>(data, length)) {
-                indication->onSupplementaryServiceIndication(type, toSsResult(*ss));
+                return indication->onSupplementaryServiceIndication(type, toSsResult(*ss)).isOk();
             }
-            return true;
+            return false;
         case RIL_UNSOL_STK_CC_ALPHA_NOTIFY:
-            indication->stkCallControlAlphaNotify(type, toString(static_cast<const char*>(data)));
-            return true;
+            return indication
+                    ->stkCallControlAlphaNotify(type, toString(static_cast<const char*>(data)))
+                    .isOk();
         case SEC_UNSOL_EMERGENCY_NUMBER_LIST:
             if (data == nullptr) {
-                return true;
+                return false;
             }
             if (length % sizeof(SecEmergencyNumber) != 0) {
                 LOG(ERROR) << "Invalid emergency number list length " << length;
-                return true;
+                return false;
             }
-            indication->currentEmergencyNumberList(type, toEmergencyNumbers(data, length));
-            return true;
+            return indication->currentEmergencyNumberList(type, toEmergencyNumbers(data, length))
+                    .isOk();
         default:
             LOG(DEBUG) << "Unhandled unsolicited " << id << " (" << length << " bytes)";
     }

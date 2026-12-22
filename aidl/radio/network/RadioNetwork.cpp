@@ -706,79 +706,89 @@ bool RadioNetwork::onUnsolicited(int id, const void* data, size_t length,
     }
     switch (id) {
         case RIL_UNSOL_RESPONSE_VOICE_NETWORK_STATE_CHANGED:
-            indication->networkStateChanged(type);
-            return true;
+            return indication->networkStateChanged(type).isOk();
         case RIL_UNSOL_NITZ_TIME_RECEIVED: {
             std::lock_guard lock(mNitzMutex);
-            indication->nitzTimeReceived(type, mLastNitz->time, mLastNitz->receivedTimeMs, 0);
-            return true;
+            return indication
+                    ->nitzTimeReceived(type, mLastNitz->time, mLastNitz->receivedTimeMs, 0)
+                    .isOk();
         }
         case RIL_UNSOL_SIGNAL_STRENGTH:
             if (const auto* signal = responseAs<SecSignalStrength>(data, length)) {
-                indication->currentSignalStrength(type, toSignalStrength(*signal));
+                return indication->currentSignalStrength(type, toSignalStrength(*signal)).isOk();
             }
-            return true;
+            return false;
         case RIL_UNSOL_RESTRICTED_STATE_CHANGED:
             if (const auto state = responseInt(data, length)) {
-                indication->restrictedStateChanged(
-                        type, static_cast<network::PhoneRestrictedState>(*state));
+                return indication
+                        ->restrictedStateChanged(type,
+                                                 static_cast<network::PhoneRestrictedState>(*state))
+                        .isOk();
             }
-            return true;
+            return false;
         case RIL_UNSOL_VOICE_RADIO_TECH_CHANGED:
             if (const auto rat = responseInt(data, length)) {
-                indication->voiceRadioTechChanged(type, toRadioTechnology(*rat));
+                return indication->voiceRadioTechChanged(type, toRadioTechnology(*rat)).isOk();
             }
-            return true;
+            return false;
         case RIL_UNSOL_CELL_INFO_LIST:
             if (const auto cells = toCellInfoList(data, length)) {
-                indication->cellInfoList(type, *cells);
+                return indication->cellInfoList(type, *cells).isOk();
             }
-            return true;
+            return false;
         case RIL_UNSOL_RESPONSE_IMS_NETWORK_STATE_CHANGED:
-            indication->imsNetworkStateChanged(type);
-            return true;
+            return indication->imsNetworkStateChanged(type).isOk();
         case RIL_UNSOL_LCEDATA_RECV:
             if (const auto* lce = responseAs<SecLinkCapacityEstimate>(data, length)) {
-                indication->currentLinkCapacityEstimate(type, toLinkCapacityEstimate(*lce));
+                return indication->currentLinkCapacityEstimate(type, toLinkCapacityEstimate(*lce))
+                        .isOk();
             }
-            return true;
+            return false;
         case RIL_UNSOL_NETWORK_SCAN_RESULT:
             if (const auto* result = responseAs<SecNetworkScanResult>(data, length)) {
-                indication->networkScanResult(
-                        type, {
-                                      .status = result->status,
-                                      .error = static_cast<RadioError>(result->error),
-                                      .networkInfos = result->cells != nullptr
+                return indication
+                        ->networkScanResult(
+                                type, {
+                                              .status = result->status,
+                                              .error = static_cast<RadioError>(result->error),
+                                              .networkInfos =
+                                                      result->cells != nullptr
                                                               ? toCellInfoList(result->cells,
                                                                                result->numCells)
                                                               : std::vector<network::CellInfo>{},
-                              });
+                                      })
+                        .isOk();
             }
-            return true;
+            return false;
         case SEC_UNSOL_PHYSICAL_CHANNEL_CONFIG:
             if (const auto configs = toPhysicalChannelConfigs(data, length)) {
-                indication->currentPhysicalChannelConfigs(type, *configs);
+                return indication->currentPhysicalChannelConfigs(type, *configs).isOk();
             }
-            return true;
+            return false;
         case SEC_UNSOL_REGISTRATION_FAILED:
             if (const auto* failure = responseAs<SecRegistrationFailed>(data, length)) {
-                indication->registrationFailed(type, toCellIdentity(failure->cellIdentity),
-                                               fixedString(failure->chosenPlmn), failure->domain,
-                                               failure->causeCode, failure->additionalCauseCode);
+                return indication
+                        ->registrationFailed(type, toCellIdentity(failure->cellIdentity),
+                                             fixedString(failure->chosenPlmn), failure->domain,
+                                             failure->causeCode, failure->additionalCauseCode)
+                        .isOk();
             }
-            return true;
+            return false;
         case SEC_UNSOL_BARRING_INFO_CHANGED:
             if (data != nullptr && length >= sizeof(SecBarringInfo)) {
                 const auto* info = static_cast<const SecBarringInfo*>(data);
-                indication->barringInfoChanged(type, toCellIdentity(info->cellIdentity),
-                                               toBarringInfos(*info));
+                return indication
+                        ->barringInfoChanged(type, toCellIdentity(info->cellIdentity),
+                                             toBarringInfos(*info))
+                        .isOk();
             }
-            return true;
+            return false;
         case SEC_UNSOL_EMERGENCY_NETWORK_SCAN_RESULT:
             if (const auto* result = responseAs<SecEmergencyRegResult>(data, length)) {
-                indication->emergencyNetworkScanResult(type, toEmergencyRegResult(*result));
+                return indication->emergencyNetworkScanResult(type, toEmergencyRegResult(*result))
+                        .isOk();
             }
-            return true;
+            return false;
         default:
             LOG(DEBUG) << "Unhandled unsolicited " << id << " (" << length << " bytes)";
     }

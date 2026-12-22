@@ -376,9 +376,9 @@ bool RadioData::onUnsolicited(int id, const void* data, size_t length, RadioIndi
     switch (id) {
         case RIL_UNSOL_DATA_CALL_LIST_CHANGED:
             if (const auto calls = toDataCallList(data, length)) {
-                indication->dataCallListChanged(type, *calls);
+                return indication->dataCallListChanged(type, *calls).isOk();
             }
-            return true;
+            return false;
         case RIL_UNSOL_PCO_DATA:
             if (const auto* pco = responseAs<RIL_PCO_Data>(data, length)) {
                 data::PcoDataInfo info = {
@@ -390,17 +390,16 @@ bool RadioData::onUnsolicited(int id, const void* data, size_t length, RadioIndi
                     const auto* contents = reinterpret_cast<const uint8_t*>(pco->contents);
                     info.contents.assign(contents, contents + pco->contents_length);
                 }
-                indication->pcoData(type, info);
+                return indication->pcoData(type, info).isOk();
             }
-            return true;
+            return false;
         case RIL_UNSOL_KEEPALIVE_STATUS:
             if (const auto* status = responseAs<RIL_KeepaliveStatus>(data, length)) {
-                indication->keepaliveStatus(type, toKeepaliveStatus(*status));
+                return indication->keepaliveStatus(type, toKeepaliveStatus(*status)).isOk();
             }
-            return true;
+            return false;
         case SEC_UNSOL_UNTHROTTLE_APN:
-            indication->unthrottleApn(type, {});
-            return true;
+            return indication->unthrottleApn(type, {}).isOk();
         default:
             LOG(DEBUG) << "Unhandled unsolicited " << id << " (" << length << " bytes)";
     }
