@@ -14,6 +14,45 @@ namespace aidl::android::hardware::radio::samsung {
 
 using ::ndk::ScopedAStatus;
 
+namespace {
+
+bool convertHardwareConfig(const void* data, size_t length,
+                           std::vector<modem::HardwareConfig>& out) {
+    if ((data == nullptr && length != 0) || length % sizeof(RIL_HardwareConfig) != 0) {
+        return false;
+    }
+    const auto* configs = static_cast<const RIL_HardwareConfig*>(data);
+    const size_t count = length / sizeof(RIL_HardwareConfig);
+    out.reserve(count);
+    for (size_t i = 0; i < count; i++) {
+        const auto& hc = configs[i];
+        modem::HardwareConfig entry = {
+                .type = static_cast<int32_t>(hc.type),
+                .uuid = std::string(hc.uuid, strnlen(hc.uuid, sizeof(hc.uuid))),
+                .state = static_cast<int32_t>(hc.state),
+        };
+        if (hc.type == RIL_HARDWARE_CONFIG_MODEM) {
+            entry.modem.push_back({
+                    .rilModel = hc.cfg.modem.rilModel,
+                    .rat = static_cast<RadioTechnology>(hc.cfg.modem.rat),
+                    .maxVoiceCalls = hc.cfg.modem.maxVoice,
+                    .maxDataCalls = hc.cfg.modem.maxData,
+                    .maxStandby = hc.cfg.modem.maxStandby,
+            });
+        } else if (hc.type == RIL_HARDWARE_CONFIG_SIM) {
+            entry.sim.push_back({
+                    .modemUuid = std::string(
+                            hc.cfg.sim.modemUuid,
+                            strnlen(hc.cfg.sim.modemUuid, sizeof(hc.cfg.sim.modemUuid))),
+            });
+        }
+        out.push_back(std::move(entry));
+    }
+    return true;
+}
+
+}  // namespace
+
 RadioModem::RadioModem(RadioSlot& slot) : mSlot(slot) {}
 
 ScopedAStatus RadioModem::setResponseFunctions(
@@ -71,8 +110,13 @@ ScopedAStatus RadioModem::getDeviceIdentity(int32_t serial) {
 }
 
 ScopedAStatus RadioModem::getHardwareConfig(int32_t serial) {
-    LOG_NOT_SUPPORTED;
-    sendResponse(&modem::IRadioModemResponse::getHardwareConfigResponse, notSupported(serial), {});
+    LOG_CALL;
+    mSlot.request(RIL_REQUEST_GET_HARDWARE_CONFIG, [this, serial](auto e, auto data, auto length) {
+        std::vector<modem::HardwareConfig> configs;
+        const bool valid = convertHardwareConfig(data, length, configs);
+        sendResponse(&modem::IRadioModemResponse::getHardwareConfigResponse,
+                     responseInfo(serial, e, valid), configs);
+    });
     return ok();
 }
 
@@ -242,6 +286,13 @@ bool RadioModem::onUnsolicited(int id, const void* data, size_t length, RadioInd
             return indication->rilConnected(type).isOk();
         case RIL_UNSOL_MODEM_RESTART:
             return indication->modemReset(type, toString(static_cast<const char*>(data))).isOk();
+        case RIL_UNSOL_HARDWARE_CONFIG_CHANGED: {
+            std::vector<modem::HardwareConfig> configs;
+            if (convertHardwareConfig(data, length, configs)) {
+                return indication->hardwareConfigChanged(type, configs).isOk();
+            }
+            return false;
+        }
         default:
             LOG(DEBUG) << "Unhandled unsolicited " << id << " (" << length << " bytes)";
     }
