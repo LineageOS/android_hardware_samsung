@@ -13,6 +13,9 @@
 enum SecRequest {
     SEC_REQUEST_ENABLE_MODEM = 146,
     SEC_REQUEST_GET_MODEM_STATUS = 147,
+    SEC_REQUEST_GET_SIM_PHONEBOOK_CAPACITY = 149,
+    SEC_REQUEST_GET_SIM_PHONEBOOK_RECORDS = 150,
+    SEC_REQUEST_UPDATE_SIM_PHONEBOOK_RECORDS = 151,
     SEC_REQUEST_DEVICE_IMEI = 152,
     SEC_REQUEST_GET_SLOT_STATUS = 200,
     SEC_REQUEST_SET_LOGICAL_TO_PHYSICAL_SLOT_MAPPING = 201,
@@ -67,6 +70,8 @@ constexpr int kSecUnsolServiceDivisor = 100000;
 
 enum SecUnsol {
     SEC_UNSOL_UNTHROTTLE_APN = 1052,
+    SEC_UNSOL_SIM_PHONEBOOK_CHANGED = 1053,
+    SEC_UNSOL_SIM_PHONEBOOK_RECORDS_RECEIVED = 1054,
     SEC_UNSOL_ICC_SLOT_STATUS = 1100,
     SEC_UNSOL_EMERGENCY_NUMBER_LIST = 1102,
     SEC_UNSOL_PHYSICAL_CHANNEL_CONFIG = 1101,
@@ -139,6 +144,49 @@ struct SecCarrierInfoForImsiEncryption {
 };
 
 static_assert(sizeof(SecCarrierInfoForImsiEncryption) == 0x38);
+
+struct SecPhonebookCapacity {
+    int32_t maxAdnRecords;
+    int32_t usedAdnRecords;
+    int32_t maxEmailRecords;
+    int32_t usedEmailRecords;
+    int32_t maxAdditionalNumberRecords;
+    int32_t usedAdditionalNumberRecords;
+    int32_t maxNameLen;
+    int32_t maxNumberLen;
+    int32_t maxEmailLen;
+    int32_t maxAdditionalNumberLen;
+};
+
+static_assert(sizeof(SecPhonebookCapacity) == 0x28);
+
+constexpr size_t kSecMaxPhonebookEmails = 1;
+constexpr size_t kSecMaxPhonebookAdditionalNumbers = 4;
+
+struct SecPhonebookRecordInfo {
+    uint16_t recordId;
+    char* name;
+    char* number;
+    int32_t emailCount;
+    char* emails[kSecMaxPhonebookEmails];
+    int32_t additionalNumberCount;
+    char* additionalNumbers[kSecMaxPhonebookAdditionalNumbers];
+};
+
+static_assert(offsetof(SecPhonebookRecordInfo, name) == 0x08);
+static_assert(offsetof(SecPhonebookRecordInfo, number) == 0x10);
+static_assert(offsetof(SecPhonebookRecordInfo, emailCount) == 0x18);
+static_assert(offsetof(SecPhonebookRecordInfo, emails) == 0x20);
+static_assert(offsetof(SecPhonebookRecordInfo, additionalNumberCount) == 0x28);
+static_assert(offsetof(SecPhonebookRecordInfo, additionalNumbers) == 0x30);
+static_assert(sizeof(SecPhonebookRecordInfo) == 0x50);
+
+struct SecPhonebookRecordsHeader {
+    int32_t status;
+    int32_t count;
+};
+
+static_assert(sizeof(SecPhonebookRecordsHeader) == 0x08);
 
 struct SecImei {
     int type;
