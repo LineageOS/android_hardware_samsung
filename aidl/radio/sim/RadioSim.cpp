@@ -326,8 +326,9 @@ ScopedAStatus RadioSim::setFacilityLockForApp(int32_t serial, const std::string&
 }
 
 ScopedAStatus RadioSim::setSimCardPower(int32_t serial, sim::CardPowerState powerUp) {
-    LOG_NOT_SUPPORTED;
-    sendResponse(&sim::IRadioSimResponse::setSimCardPowerResponse, notSupported(serial));
+    LOG_CALL << ' ' << toString(powerUp);
+    mSlot.requestInts(RIL_REQUEST_SET_SIM_CARD_POWER, {static_cast<int>(powerUp)},
+                      statusResponse(serial, &sim::IRadioSimResponse::setSimCardPowerResponse));
     return ok();
 }
 
