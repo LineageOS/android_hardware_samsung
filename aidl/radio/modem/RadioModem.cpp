@@ -51,6 +51,17 @@ bool convertHardwareConfig(const void* data, size_t length,
     return true;
 }
 
+modem::RadioCapability convertRadioCapability(const RIL_RadioCapability& rc) {
+    return {
+            .session = rc.session,
+            .phase = rc.phase,
+            .raf = rc.rat,
+            .logicalModemUuid = std::string(
+                    rc.logicalModemUuid, strnlen(rc.logicalModemUuid, sizeof(rc.logicalModemUuid))),
+            .status = rc.status,
+    };
+}
+
 }  // namespace
 
 RadioModem::RadioModem(RadioSlot& slot) : mSlot(slot) {}
@@ -159,15 +170,7 @@ ScopedAStatus RadioModem::getRadioCapability(int32_t serial) {
         const auto* rc = responseAs<RIL_RadioCapability>(data, length);
         modem::RadioCapability capability;
         if (rc != nullptr) {
-            capability = {
-                    .session = rc->session,
-                    .phase = rc->phase,
-                    .raf = rc->rat,
-                    .logicalModemUuid = std::string(
-                            rc->logicalModemUuid,
-                            strnlen(rc->logicalModemUuid, sizeof(rc->logicalModemUuid))),
-                    .status = rc->status,
-            };
+            capability = convertRadioCapability(*rc);
         }
         sendResponse(&modem::IRadioModemResponse::getRadioCapabilityResponse,
                      responseInfo(serial, e, rc != nullptr), capability);
@@ -293,6 +296,12 @@ bool RadioModem::onUnsolicited(int id, const void* data, size_t length, RadioInd
             }
             return false;
         }
+        case RIL_UNSOL_RADIO_CAPABILITY:
+            if (const auto* rc = responseAs<RIL_RadioCapability>(data, length)) {
+                return indication->radioCapabilityIndication(type, convertRadioCapability(*rc))
+                        .isOk();
+            }
+            return false;
         default:
             LOG(DEBUG) << "Unhandled unsolicited " << id << " (" << length << " bytes)";
     }
