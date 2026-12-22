@@ -9,6 +9,7 @@
 
 #include <android-base/properties.h>
 
+#include <algorithm>
 #include <cstdio>
 
 #include "RadioSlot.h"
@@ -149,15 +150,36 @@ ScopedAStatus RadioSim::getImsiForApp(int32_t serial, const std::string& aid) {
 }
 
 ScopedAStatus RadioSim::getSimPhonebookCapacity(int32_t serial) {
-    LOG_NOT_SUPPORTED;
-    sendResponse(&sim::IRadioSimResponse::getSimPhonebookCapacityResponse, notSupported(serial),
-                 {});
+    LOG_CALL;
+    mSlot.request(SEC_REQUEST_GET_SIM_PHONEBOOK_CAPACITY,
+                  [this, serial](auto e, auto data, auto length) {
+                      const auto* cap = responseAs<SecPhonebookCapacity>(data, length);
+                      sim::PhonebookCapacity capacity;
+                      if (cap != nullptr) {
+                          capacity = {
+                                  .maxAdnRecords = cap->maxAdnRecords,
+                                  .usedAdnRecords = cap->usedAdnRecords,
+                                  .maxEmailRecords = cap->maxEmailRecords,
+                                  .usedEmailRecords = cap->usedEmailRecords,
+                                  .maxAdditionalNumberRecords = cap->maxAdditionalNumberRecords,
+                                  .usedAdditionalNumberRecords = cap->usedAdditionalNumberRecords,
+                                  .maxNameLen = cap->maxNameLen,
+                                  .maxNumberLen = cap->maxNumberLen,
+                                  .maxEmailLen = cap->maxEmailLen,
+                                  .maxAdditionalNumberLen = cap->maxAdditionalNumberLen,
+                          };
+                      }
+                      sendResponse(&sim::IRadioSimResponse::getSimPhonebookCapacityResponse,
+                                   responseInfo(serial, e, cap != nullptr), capacity);
+                  });
     return ok();
 }
 
 ScopedAStatus RadioSim::getSimPhonebookRecords(int32_t serial) {
-    LOG_NOT_SUPPORTED;
-    sendResponse(&sim::IRadioSimResponse::getSimPhonebookRecordsResponse, notSupported(serial));
+    LOG_CALL;
+    mSlot.request(
+            SEC_REQUEST_GET_SIM_PHONEBOOK_RECORDS,
+            statusResponse(serial, &sim::IRadioSimResponse::getSimPhonebookRecordsResponse));
     return ok();
 }
 
@@ -419,9 +441,27 @@ ScopedAStatus RadioSim::supplySimDepersonalization(int32_t serial, sim::PersoSub
 
 ScopedAStatus RadioSim::updateSimPhonebookRecords(int32_t serial,
                                                   const sim::PhonebookRecordInfo& recordInfo) {
-    LOG_NOT_SUPPORTED;
-    sendResponse(&sim::IRadioSimResponse::updateSimPhonebookRecordsResponse, notSupported(serial),
-                 0);
+    LOG_CALL << ' ' << recordInfo.recordId;
+    SecPhonebookRecordInfo record = {
+            .recordId = static_cast<uint16_t>(recordInfo.recordId),
+            .name = cString(recordInfo.name),
+            .number = cString(recordInfo.number),
+            .emailCount = static_cast<int32_t>(
+                    std::min(recordInfo.emails.size(), kSecMaxPhonebookEmails)),
+            .additionalNumberCount = static_cast<int32_t>(std::min(
+                    recordInfo.additionalNumbers.size(), kSecMaxPhonebookAdditionalNumbers)),
+    };
+    for (int i = 0; i < record.emailCount; i++) {
+        record.emails[i] = cString(recordInfo.emails[i]);
+    }
+    for (int i = 0; i < record.additionalNumberCount; i++) {
+        record.additionalNumbers[i] = cString(recordInfo.additionalNumbers[i]);
+    }
+    mSlot.request(SEC_REQUEST_UPDATE_SIM_PHONEBOOK_RECORDS, &record, sizeof(record),
+                  [this, serial](auto e, auto data, auto length) {
+                      sendResponse(&sim::IRadioSimResponse::updateSimPhonebookRecordsResponse,
+                                   responseInfo(serial, e), responseInt(data, length).value_or(0));
+                  });
     return ok();
 }
 
@@ -613,6 +653,47 @@ bool RadioSim::onUnsolicited(int id, const void* data, size_t length, RadioIndic
                 updateUiccApplicationsEnabled(*enabled != 0);
             }
             return false;
+        case SEC_UNSOL_SIM_PHONEBOOK_CHANGED:
+            return indication->simPhonebookChanged(type).isOk();
+        case SEC_UNSOL_SIM_PHONEBOOK_RECORDS_RECEIVED: {
+            if (data == nullptr || length < sizeof(SecPhonebookRecordsHeader)) {
+                return false;
+            }
+            const auto* header = static_cast<const SecPhonebookRecordsHeader*>(data);
+            const size_t maxCount =
+                    (length - sizeof(SecPhonebookRecordsHeader)) / sizeof(SecPhonebookRecordInfo);
+            if (header->count < 0 || static_cast<size_t>(header->count) > maxCount) {
+                return false;
+            }
+            const auto* rawRecords = reinterpret_cast<const SecPhonebookRecordInfo*>(
+                    static_cast<const uint8_t*>(data) + sizeof(SecPhonebookRecordsHeader));
+            std::vector<sim::PhonebookRecordInfo> records;
+            records.reserve(header->count);
+            for (int i = 0; i < header->count; i++) {
+                const auto& src = rawRecords[i];
+                sim::PhonebookRecordInfo dst = {
+                        .recordId = static_cast<int32_t>(src.recordId),
+                        .name = toString(src.name),
+                        .number = toString(src.number),
+                };
+                const int emailCount = std::clamp(src.emailCount, 0,
+                                                  static_cast<int>(kSecMaxPhonebookEmails));
+                for (int j = 0; j < emailCount; j++) {
+                    dst.emails.push_back(toString(src.emails[j]));
+                }
+                const int anrCount =
+                        std::clamp(src.additionalNumberCount, 0,
+                                   static_cast<int>(kSecMaxPhonebookAdditionalNumbers));
+                for (int j = 0; j < anrCount; j++) {
+                    dst.additionalNumbers.push_back(toString(src.additionalNumbers[j]));
+                }
+                records.push_back(std::move(dst));
+            }
+            return indication
+                    ->simPhonebookRecordsReceived(
+                            type, static_cast<sim::PbReceivedStatus>(header->status), records)
+                    .isOk();
+        }
         default:
             LOG(DEBUG) << "Unhandled unsolicited " << id << " (" << length << " bytes)";
     }
