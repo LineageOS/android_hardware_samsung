@@ -60,8 +60,8 @@ ScopedAStatus RadioNetwork::getAllowedNetworkTypesBitmap(int32_t serial) {
                                                                                auto length) {
         const auto type = responseInt(data, length);
         const auto bitmap = type.has_value() ? toNetworkTypeBitmap(*type) : std::nullopt;
-        respond()->getAllowedNetworkTypesBitmapResponse(responseInfo(serial, e, bitmap.has_value()),
-                                                        bitmap.value_or(0));
+        sendResponse(&network::IRadioNetworkResponse::getAllowedNetworkTypesBitmapResponse,
+                     responseInfo(serial, e, bitmap.has_value()), bitmap.value_or(0));
     });
     return ok();
 }
@@ -74,7 +74,8 @@ ScopedAStatus RadioNetwork::getAvailableBandModes(int32_t serial) {
                       for (const auto mode : responseInts(data, length)) {
                           modes.push_back(static_cast<network::RadioBandMode>(mode));
                       }
-                      respond()->getAvailableBandModesResponse(responseInfo(serial, e), modes);
+                      sendResponse(&network::IRadioNetworkResponse::getAvailableBandModesResponse,
+                                   responseInfo(serial, e), modes);
                   });
     return ok();
 }
@@ -97,7 +98,8 @@ ScopedAStatus RadioNetwork::getAvailableNetworks(int32_t serial) {
                             .status = toOperatorStatus(toString(op[3])),
                     });
                 }
-                respond()->getAvailableNetworksResponse(responseInfo(serial, e, valid), operators);
+                sendResponse(&network::IRadioNetworkResponse::getAvailableNetworksResponse,
+                             responseInfo(serial, e, valid), operators);
             });
     return ok();
 }
@@ -114,7 +116,8 @@ ScopedAStatus RadioNetwork::getBarringInfo(int32_t serial) {
             identity = toCellIdentity(info->cellIdentity);
             infos = toBarringInfos(*info);
         }
-        respond()->getBarringInfoResponse(responseInfo(serial, e, valid), identity, infos);
+        sendResponse(&network::IRadioNetworkResponse::getBarringInfoResponse,
+                     responseInfo(serial, e, valid), identity, infos);
     });
     return ok();
 }
@@ -132,8 +135,9 @@ ScopedAStatus RadioNetwork::getCellInfoList(int32_t serial) {
     LOG_CALL;
     mSlot.request(RIL_REQUEST_GET_CELL_INFO_LIST, [this, serial](auto e, auto data, auto length) {
         const auto cells = toCellInfoList(data, length);
-        respond()->getCellInfoListResponse(responseInfo(serial, e, cells.has_value()),
-                                           cells.value_or(std::vector<network::CellInfo>{}));
+        sendResponse(&network::IRadioNetworkResponse::getCellInfoListResponse,
+                     responseInfo(serial, e, cells.has_value()),
+                     cells.value_or(std::vector<network::CellInfo>{}));
     });
     return ok();
 }
@@ -143,9 +147,9 @@ ScopedAStatus RadioNetwork::getDataRegistrationState(int32_t serial) {
     mSlot.request(
             RIL_REQUEST_DATA_REGISTRATION_STATE, [this, serial](auto e, auto data, auto length) {
                 const auto* state = responseAs<SecDataRegState>(data, length);
-                respond()->getDataRegistrationStateResponse(
-                        responseInfo(serial, e, state != nullptr),
-                        state != nullptr ? toDataRegState(*state) : network::RegStateResult{});
+                sendResponse(&network::IRadioNetworkResponse::getDataRegistrationStateResponse,
+                             responseInfo(serial, e, state != nullptr),
+                             state != nullptr ? toDataRegState(*state) : network::RegStateResult{});
             });
     return ok();
 }
@@ -156,9 +160,9 @@ ScopedAStatus RadioNetwork::getImsRegistrationState(int32_t serial) {
                   [this, serial](auto e, auto data, auto length) {
                       const auto ints = responseInts(data, length);
                       const bool valid = ints.size() >= 2;
-                      respond()->getImsRegistrationStateResponse(
-                              responseInfo(serial, e, valid), valid && ints[0] != 0,
-                              static_cast<RadioTechnologyFamily>(valid ? ints[1] : 0));
+                      sendResponse(&network::IRadioNetworkResponse::getImsRegistrationStateResponse,
+                                   responseInfo(serial, e, valid), valid && ints[0] != 0,
+                                   static_cast<RadioTechnologyFamily>(valid ? ints[1] : 0));
                   });
     return ok();
 }
@@ -177,9 +181,9 @@ ScopedAStatus RadioNetwork::getOperator(int32_t serial) {
     mSlot.request(RIL_REQUEST_OPERATOR, [this, serial](auto e, auto data, auto length) {
         const auto* names = static_cast<char* const*>(data);
         const bool valid = names != nullptr && length == 3 * sizeof(char*);
-        respond()->getOperatorResponse(
-                responseInfo(serial, e, valid), valid ? toString(names[0]) : "",
-                valid ? toString(names[1]) : "", valid ? toString(names[2]) : "");
+        sendResponse(&network::IRadioNetworkResponse::getOperatorResponse,
+                     responseInfo(serial, e, valid), valid ? toString(names[0]) : "",
+                     valid ? toString(names[1]) : "", valid ? toString(names[2]) : "");
     });
     return ok();
 }
@@ -188,9 +192,9 @@ ScopedAStatus RadioNetwork::getSignalStrength(int32_t serial) {
     LOG_CALL;
     mSlot.request(RIL_REQUEST_SIGNAL_STRENGTH, [this, serial](auto e, auto data, auto length) {
         const auto* signal = responseAs<SecSignalStrength>(data, length);
-        respond()->getSignalStrengthResponse(
-                responseInfo(serial, e, signal != nullptr),
-                signal != nullptr ? toSignalStrength(*signal) : network::SignalStrength{});
+        sendResponse(&network::IRadioNetworkResponse::getSignalStrengthResponse,
+                     responseInfo(serial, e, signal != nullptr),
+                     signal != nullptr ? toSignalStrength(*signal) : network::SignalStrength{});
     });
     return ok();
 }
@@ -208,7 +212,8 @@ ScopedAStatus RadioNetwork::getSystemSelectionChannels(int32_t serial) {
                               specifiers.push_back(toRadioAccessSpecifier(channels->specifiers[i]));
                           }
                       }
-                      respond()->getSystemSelectionChannelsResponse(
+                      sendResponse(
+                              &network::IRadioNetworkResponse::getSystemSelectionChannelsResponse,
                               responseInfo(serial, e, channels != nullptr), specifiers);
                   });
     return ok();
@@ -218,8 +223,9 @@ ScopedAStatus RadioNetwork::getVoiceRadioTechnology(int32_t serial) {
     LOG_CALL;
     mSlot.request(RIL_REQUEST_VOICE_RADIO_TECH, [this, serial](auto e, auto data, auto length) {
         const auto rat = responseInt(data, length);
-        respond()->getVoiceRadioTechnologyResponse(responseInfo(serial, e, rat.has_value()),
-                                                   toRadioTechnology(rat.value_or(0)));
+        sendResponse(&network::IRadioNetworkResponse::getVoiceRadioTechnologyResponse,
+                     responseInfo(serial, e, rat.has_value()),
+                     toRadioTechnology(rat.value_or(0)));
     });
     return ok();
 }
@@ -229,9 +235,10 @@ ScopedAStatus RadioNetwork::getVoiceRegistrationState(int32_t serial) {
     mSlot.request(
             RIL_REQUEST_VOICE_REGISTRATION_STATE, [this, serial](auto e, auto data, auto length) {
                 const auto* state = responseAs<SecVoiceRegState>(data, length);
-                respond()->getVoiceRegistrationStateResponse(
-                        responseInfo(serial, e, state != nullptr),
-                        state != nullptr ? toVoiceRegState(*state) : network::RegStateResult{});
+                sendResponse(&network::IRadioNetworkResponse::getVoiceRegistrationStateResponse,
+                             responseInfo(serial, e, state != nullptr),
+                             state != nullptr ? toVoiceRegState(*state)
+                                              : network::RegStateResult{});
             });
     return ok();
 }
@@ -241,8 +248,8 @@ ScopedAStatus RadioNetwork::isNrDualConnectivityEnabled(int32_t serial) {
     mSlot.request(SEC_REQUEST_IS_NR_DUAL_CONNECTIVITY_ENABLED, [this, serial](auto e, auto data,
                                                                               auto length) {
         const auto enabled = responseInt(data, length);
-        respond()->isNrDualConnectivityEnabledResponse(responseInfo(serial, e, enabled.has_value()),
-                                                       enabled.value_or(0) == 1);
+        sendResponse(&network::IRadioNetworkResponse::isNrDualConnectivityEnabledResponse,
+                     responseInfo(serial, e, enabled.has_value()), enabled.value_or(0) == 1);
     });
     return ok();
 }
@@ -253,8 +260,8 @@ ScopedAStatus RadioNetwork::setAllowedNetworkTypesBitmap(int32_t serial,
     const auto type = toNetworkType(networkTypeBitmap);
     if (!type.has_value()) {
         LOG(ERROR) << "No network type matches bitmap 0x" << std::hex << networkTypeBitmap;
-        respond()->setAllowedNetworkTypesBitmapResponse(
-                responseInfo(serial, RadioError::INVALID_ARGUMENTS));
+        sendResponse(&network::IRadioNetworkResponse::setAllowedNetworkTypesBitmapResponse,
+                     responseInfo(serial, RadioError::INVALID_ARGUMENTS));
         return ok();
     }
     mSlot.requestInts(
@@ -313,7 +320,8 @@ ScopedAStatus RadioNetwork::setLinkCapacityReportingCriteria(
         const std::vector<int32_t>& thresholdsUplinkKbps, AccessNetwork accessNetwork) {
     LOG_CALL << ' ' << toString(accessNetwork);
     if (accessNetwork != AccessNetwork::UTRAN && accessNetwork != AccessNetwork::EUTRAN) {
-        respond()->setLinkCapacityReportingCriteriaResponse(notSupported(serial));
+        sendResponse(&network::IRadioNetworkResponse::setLinkCapacityReportingCriteriaResponse,
+                     notSupported(serial));
         return ok();
     }
     std::vector<int> criteria = {hysteresisMs, hysteresisDlKbps, hysteresisUlKbps,
@@ -354,8 +362,8 @@ ScopedAStatus RadioNetwork::setNetworkSelectionModeManual(int32_t serial,
     LOG_CALL << ' ' << operatorNumeric << ' ' << toString(ran);
     // libril_sem rejects the "123" test PLMN before it reaches the modem.
     if (operatorNumeric.starts_with("123")) {
-        respond()->setNetworkSelectionModeManualResponse(
-                responseInfo(serial, RadioError::INVALID_ARGUMENTS));
+        sendResponse(&network::IRadioNetworkResponse::setNetworkSelectionModeManualResponse,
+                     responseInfo(serial, RadioError::INVALID_ARGUMENTS));
         return ok();
     }
     SecManualSelection selection = {.radioAccessNetwork = toRilRadioAccessNetwork(ran)};
@@ -381,8 +389,8 @@ ScopedAStatus RadioNetwork::setSignalStrengthReportingCriteria(
         int32_t serial, const std::vector<network::SignalThresholdInfo>& signalThresholdInfos) {
     LOG_CALL << ' ' << signalThresholdInfos.size();
     if (signalThresholdInfos.empty() || signalThresholdInfos[0].hysteresisDb > 2) {
-        respond()->setSignalStrengthReportingCriteriaResponse(
-                responseInfo(serial, RadioError::INVALID_ARGUMENTS));
+        sendResponse(&network::IRadioNetworkResponse::setSignalStrengthReportingCriteriaResponse,
+                     responseInfo(serial, RadioError::INVALID_ARGUMENTS));
         return ok();
     }
     const auto& info = signalThresholdInfos[0];
@@ -422,8 +430,8 @@ ScopedAStatus RadioNetwork::setSystemSelectionChannels(
         channels.specifiersLength = std::min<size_t>(specifiers.size(), kSecMaxRadioAccessNetworks);
         for (size_t i = 0; i < channels.specifiersLength; i++) {
             if (!toSecRadioAccessSpecifier(specifiers[i], channels.specifiers[i])) {
-                respond()->setSystemSelectionChannelsResponse(
-                        responseInfo(serial, RadioError::INVALID_ARGUMENTS));
+                sendResponse(&network::IRadioNetworkResponse::setSystemSelectionChannelsResponse,
+                             responseInfo(serial, RadioError::INVALID_ARGUMENTS));
                 return ok();
             }
         }
@@ -462,7 +470,8 @@ ScopedAStatus RadioNetwork::startNetworkScan(int32_t serial,
         request.mccMncs[i].copy(scan.mccMncs[i], sizeof(scan.mccMncs[i]) - 1);
     }
     if (!converted) {
-        respond()->startNetworkScanResponse(responseInfo(serial, RadioError::INVALID_ARGUMENTS));
+        sendResponse(&network::IRadioNetworkResponse::startNetworkScanResponse,
+                     responseInfo(serial, RadioError::INVALID_ARGUMENTS));
         return ok();
     }
     mSlot.request(
@@ -483,7 +492,9 @@ ScopedAStatus RadioNetwork::supplyNetworkDepersonalization(int32_t serial,
     LOG_CALL;
     mSlot.requestStrings(RIL_REQUEST_ENTER_NETWORK_DEPERSONALIZATION, {netPin},
                          [this, serial](auto e, auto data, auto length) {
-                             respond()->supplyNetworkDepersonalizationResponse(
+                             sendResponse(
+                                     &network::IRadioNetworkResponse::
+                                             supplyNetworkDepersonalizationResponse,
                                      responseInfo(serial, e),
                                      responseInt(data, length).value_or(-1));
                          });
@@ -511,10 +522,10 @@ ScopedAStatus RadioNetwork::setEmergencyMode(int32_t serial, network::EmergencyM
     mSlot.requestInts(SEC_REQUEST_SET_EMERGENCY_MODE, {static_cast<int>(emcModeType)},
                       [this, serial](auto e, auto data, auto length) {
                           const auto* result = responseAs<SecEmergencyRegResult>(data, length);
-                          respond()->setEmergencyModeResponse(
-                                  responseInfo(serial, e, result != nullptr),
-                                  result != nullptr ? toEmergencyRegResult(*result)
-                                                    : network::EmergencyRegResult{});
+                          sendResponse(&network::IRadioNetworkResponse::setEmergencyModeResponse,
+                                       responseInfo(serial, e, result != nullptr),
+                                       result != nullptr ? toEmergencyRegResult(*result)
+                                                         : network::EmergencyRegResult{});
                       });
     return ok();
 }
@@ -592,25 +603,29 @@ ScopedAStatus RadioNetwork::setN1ModeEnabled(int32_t serial, bool enable) {
 
 ScopedAStatus RadioNetwork::isCellularIdentifierTransparencyEnabled(int32_t serial) {
     LOG_NOT_SUPPORTED;
-    respond()->isCellularIdentifierTransparencyEnabledResponse(notSupported(serial), {});
+    sendResponse(&network::IRadioNetworkResponse::isCellularIdentifierTransparencyEnabledResponse,
+                 notSupported(serial), false);
     return ok();
 }
 
 ScopedAStatus RadioNetwork::setCellularIdentifierTransparencyEnabled(int32_t serial, bool enabled) {
     LOG_NOT_SUPPORTED;
-    respond()->setCellularIdentifierTransparencyEnabledResponse(notSupported(serial));
+    sendResponse(&network::IRadioNetworkResponse::setCellularIdentifierTransparencyEnabledResponse,
+                 notSupported(serial));
     return ok();
 }
 
 ScopedAStatus RadioNetwork::setSecurityAlgorithmsUpdatedEnabled(int32_t serial, bool enable) {
     LOG_NOT_SUPPORTED;
-    respond()->setSecurityAlgorithmsUpdatedEnabledResponse(notSupported(serial));
+    sendResponse(&network::IRadioNetworkResponse::setSecurityAlgorithmsUpdatedEnabledResponse,
+                 notSupported(serial));
     return ok();
 }
 
 ScopedAStatus RadioNetwork::isSecurityAlgorithmsUpdatedEnabled(int32_t serial) {
     LOG_NOT_SUPPORTED;
-    respond()->isSecurityAlgorithmsUpdatedEnabledResponse(notSupported(serial), {});
+    sendResponse(&network::IRadioNetworkResponse::isSecurityAlgorithmsUpdatedEnabledResponse,
+                 notSupported(serial), false);
     return ok();
 }
 
@@ -618,45 +633,51 @@ ScopedAStatus RadioNetwork::setSatellitePlmn(
         int32_t serial, const std::vector<std::string>& carrierPlmnArray,
         const std::vector<std::string>& allSatellitePlmnArray) {
     LOG_NOT_SUPPORTED;
-    respond()->setSatellitePlmnResponse(notSupported(serial));
+    sendResponse(&network::IRadioNetworkResponse::setSatellitePlmnResponse, notSupported(serial));
     return ok();
 }
 
 ScopedAStatus RadioNetwork::setSatelliteEnabledForCarrier(int32_t serial, bool satelliteEnabled) {
     LOG_NOT_SUPPORTED;
-    respond()->setSatelliteEnabledForCarrierResponse(notSupported(serial));
+    sendResponse(&network::IRadioNetworkResponse::setSatelliteEnabledForCarrierResponse,
+                 notSupported(serial));
     return ok();
 }
 
 ScopedAStatus RadioNetwork::isSatelliteEnabledForCarrier(int32_t serial) {
     LOG_NOT_SUPPORTED;
-    respond()->isSatelliteEnabledForCarrierResponse(notSupported(serial), {});
+    sendResponse(&network::IRadioNetworkResponse::isSatelliteEnabledForCarrierResponse,
+                 notSupported(serial), false);
     return ok();
 }
 
 ScopedAStatus RadioNetwork::setSatelliteNetworkInfo(
         int32_t serial, const network::SatelliteNetworkInfo& satelliteNetworkInfo) {
     LOG_NOT_SUPPORTED;
-    respond()->setSatelliteNetworkInfoResponse(notSupported(serial));
+    sendResponse(&network::IRadioNetworkResponse::setSatelliteNetworkInfoResponse,
+                 notSupported(serial));
     return ok();
 }
 
 ScopedAStatus RadioNetwork::enablePrioritizedNetworkScan(
         int32_t serial, const network::PrioritizedNetworkScanRequest& scanRequest) {
     LOG_NOT_SUPPORTED;
-    respond()->enablePrioritizedNetworkScanResponse(notSupported(serial));
+    sendResponse(&network::IRadioNetworkResponse::enablePrioritizedNetworkScanResponse,
+                 notSupported(serial));
     return ok();
 }
 
 ScopedAStatus RadioNetwork::disablePrioritizedNetworkScan(int32_t serial) {
     LOG_NOT_SUPPORTED;
-    respond()->disablePrioritizedNetworkScanResponse(notSupported(serial));
+    sendResponse(&network::IRadioNetworkResponse::disablePrioritizedNetworkScanResponse,
+                 notSupported(serial));
     return ok();
 }
 
 ScopedAStatus RadioNetwork::getSupportedNetworkAlertCategories(int32_t serial) {
     LOG_NOT_SUPPORTED;
-    respond()->getSupportedNetworkAlertCategoriesResponse(notSupported(serial), {});
+    sendResponse(&network::IRadioNetworkResponse::getSupportedNetworkAlertCategoriesResponse,
+                 notSupported(serial), {});
     return ok();
 }
 

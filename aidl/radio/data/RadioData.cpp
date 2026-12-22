@@ -98,8 +98,8 @@ ScopedAStatus RadioData::allocatePduSessionId(int32_t serial) {
     mSlot.request(SEC_REQUEST_ALLOCATE_PDU_SESSION_ID,
                   [this, serial](auto e, auto data, auto length) {
                       const auto id = responseInt(data, length);
-                      respond()->allocatePduSessionIdResponse(
-                              responseInfo(serial, e, id.has_value()), id.value_or(0));
+                      sendResponse(&data::IRadioDataResponse::allocatePduSessionIdResponse,
+                                   responseInfo(serial, e, id.has_value()), id.value_or(0));
                   });
     return ok();
 }
@@ -124,9 +124,9 @@ ScopedAStatus RadioData::getDataCallList(int32_t serial) {
     LOG_CALL;
     mSlot.request(RIL_REQUEST_DATA_CALL_LIST, [this, serial](auto e, auto data, auto length) {
         const auto calls = toDataCallList(data, length);
-        respond()->getDataCallListResponse(
-                responseInfo(serial, e, calls.has_value()),
-                calls.value_or(std::vector<data::SetupDataCallResult>{}));
+        sendResponse(&data::IRadioDataResponse::getDataCallListResponse,
+                     responseInfo(serial, e, calls.has_value()),
+                     calls.value_or(std::vector<data::SetupDataCallResult>{}));
     });
     return ok();
 }
@@ -135,8 +135,9 @@ ScopedAStatus RadioData::getSlicingConfig(int32_t serial) {
     LOG_CALL;
     mSlot.request(SEC_REQUEST_GET_SLICING_CONFIG, [this, serial](auto e, auto data, auto length) {
         const auto config = e == RIL_E_SUCCESS ? toSlicingConfig(data, length) : std::nullopt;
-        respond()->getSlicingConfigResponse(responseInfo(serial, e, config.has_value()),
-                                            config.value_or(data::SlicingConfig{}));
+        sendResponse(&data::IRadioDataResponse::getSlicingConfigResponse,
+                     responseInfo(serial, e, config.has_value()),
+                     config.value_or(data::SlicingConfig{}));
     });
     return ok();
 }
@@ -283,7 +284,8 @@ ScopedAStatus RadioData::setupDataCall(int32_t serial, AccessNetwork accessNetwo
                     result.cause = data::DataCallFailCause::ERROR_UNSPECIFIED;
                     result.suggestedRetryTime = -1;
                 }
-                respond()->setupDataCallResponse(responseInfo(serial, e, call != nullptr), result);
+                sendResponse(&data::IRadioDataResponse::setupDataCallResponse,
+                             responseInfo(serial, e, call != nullptr), result);
             });
     return ok();
 }
@@ -307,7 +309,8 @@ ScopedAStatus RadioData::startKeepalive(int32_t serial, const data::KeepaliveReq
     }
     if (addressLength == 0 || keepalive.sourceAddress.size() != addressLength ||
         keepalive.destinationAddress.size() != addressLength) {
-        respond()->startKeepaliveResponse(responseInfo(serial, RadioError::INVALID_ARGUMENTS), {});
+        sendResponse(&data::IRadioDataResponse::startKeepaliveResponse,
+                     responseInfo(serial, RadioError::INVALID_ARGUMENTS), {});
         return ok();
     }
     RIL_KeepaliveRequest request = {
@@ -324,10 +327,10 @@ ScopedAStatus RadioData::startKeepalive(int32_t serial, const data::KeepaliveReq
     mSlot.request(RIL_REQUEST_START_KEEPALIVE, &request, sizeof(request),
                   [this, serial](auto e, auto data, auto length) {
                       const auto* status = responseAs<RIL_KeepaliveStatus>(data, length);
-                      respond()->startKeepaliveResponse(responseInfo(serial, e, status != nullptr),
-                                                        status != nullptr
-                                                                ? toKeepaliveStatus(*status)
-                                                                : data::KeepaliveStatus{});
+                      sendResponse(&data::IRadioDataResponse::startKeepaliveResponse,
+                                   responseInfo(serial, e, status != nullptr),
+                                   status != nullptr ? toKeepaliveStatus(*status)
+                                                     : data::KeepaliveStatus{});
                   });
     return ok();
 }
@@ -341,20 +344,21 @@ ScopedAStatus RadioData::stopKeepalive(int32_t serial, int32_t sessionHandle) {
 
 ScopedAStatus RadioData::setUserDataEnabled(int32_t serial, bool enabled) {
     LOG_NOT_SUPPORTED;
-    respond()->setUserDataEnabledResponse(notSupported(serial));
+    sendResponse(&data::IRadioDataResponse::setUserDataEnabledResponse, notSupported(serial));
     return ok();
 }
 
 ScopedAStatus RadioData::setUserDataRoamingEnabled(int32_t serial, bool enabled) {
     LOG_NOT_SUPPORTED;
-    respond()->setUserDataRoamingEnabledResponse(notSupported(serial));
+    sendResponse(&data::IRadioDataResponse::setUserDataRoamingEnabledResponse,
+                 notSupported(serial));
     return ok();
 }
 
 ScopedAStatus RadioData::notifyImsDataNetwork(int32_t serial,
                                               const data::ImsDataNetworkInfo& info) {
     LOG_NOT_SUPPORTED;
-    respond()->notifyImsDataNetworkResponse(notSupported(serial));
+    sendResponse(&data::IRadioDataResponse::notifyImsDataNetworkResponse, notSupported(serial));
     return ok();
 }
 
