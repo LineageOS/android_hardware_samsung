@@ -1,3 +1,6 @@
+on post-fs-data
+    mkdir /data/vendor/secradio 0770 radio radio
+
 service ril-daemon /vendor/bin/hw/android.hardware.radio-service.samsung
     class main
     user radio
