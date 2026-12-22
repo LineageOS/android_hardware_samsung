@@ -170,6 +170,29 @@ ScopedAStatus RadioModem::setRadioPower(int32_t serial, bool powerOn, bool forEm
 ScopedAStatus RadioModem::getImei(int32_t serial) {
     LOG_CALL;
     mSlot.request(SEC_REQUEST_DEVICE_IMEI, [this, serial](auto e, auto data, auto length) {
+        if (e == RIL_E_REQUEST_NOT_SUPPORTED) {
+            // Re-dispatch off libsec-ril's response thread.
+            RadioSlot::VendorRil::get().post([this, serial] {
+                mSlot.request(RIL_REQUEST_DEVICE_IDENTITY, [this, serial](auto idErr, auto idData,
+                                                                          auto idLen) {
+                    const auto* ids = static_cast<char* const*>(idData);
+                    const bool valid = ids != nullptr && idLen == 4 * sizeof(char*);
+                    modem::ImeiInfo info;
+                    if (valid) {
+                        info = {
+                                .type = mSlot.socket() == RIL_SOCKET_1
+                                                ? modem::ImeiInfo::ImeiType::PRIMARY
+                                                : modem::ImeiInfo::ImeiType::SECONDARY,
+                                .imei = toString(ids[0]),
+                                .svn = toString(ids[1]),
+                        };
+                    }
+                    sendResponse(&modem::IRadioModemResponse::getImeiResponse,
+                                 responseInfo(serial, idErr, valid), info);
+                });
+            });
+            return;
+        }
         const auto* imei = responseAs<SecImei>(data, length);
         modem::ImeiInfo info;
         if (imei != nullptr) {
