@@ -335,25 +335,24 @@ bool RadioMessaging::onUnsolicited(int id, const void* data, size_t length,
     }
     switch (id) {
         case RIL_UNSOL_RESPONSE_NEW_SMS:
-            indication->newSms(type, hexToBytes(static_cast<const char*>(data)));
-            return true;
+            return indication->newSms(type, hexToBytes(static_cast<const char*>(data))).isOk();
         case RIL_UNSOL_RESPONSE_NEW_SMS_STATUS_REPORT:
-            indication->newSmsStatusReport(type, hexToBytes(static_cast<const char*>(data)));
-            return true;
+            return indication->newSmsStatusReport(type, hexToBytes(static_cast<const char*>(data)))
+                    .isOk();
         case RIL_UNSOL_RESPONSE_NEW_SMS_ON_SIM:
             if (const auto record = responseInt(data, length)) {
-                indication->newSmsOnSim(type, *record);
+                return indication->newSmsOnSim(type, *record).isOk();
             }
-            return true;
+            return false;
         case RIL_UNSOL_SIM_SMS_STORAGE_FULL:
-            indication->simSmsStorageFull(type);
-            return true;
+            return indication->simSmsStorageFull(type).isOk();
         case RIL_UNSOL_RESPONSE_NEW_BROADCAST_SMS: {
             const auto* bytes = static_cast<const uint8_t*>(data);
-            indication->newBroadcastSms(type, bytes != nullptr
-                                                      ? std::vector<uint8_t>(bytes, bytes + length)
-                                                      : std::vector<uint8_t>{});
-            return true;
+            return indication
+                    ->newBroadcastSms(type, bytes != nullptr
+                                                    ? std::vector<uint8_t>(bytes, bytes + length)
+                                                    : std::vector<uint8_t>{})
+                    .isOk();
         }
         default:
             LOG(DEBUG) << "Unhandled unsolicited " << id << " (" << length << " bytes)";

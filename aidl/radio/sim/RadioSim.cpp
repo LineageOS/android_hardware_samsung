@@ -554,33 +554,36 @@ bool RadioSim::onUnsolicited(int id, const void* data, size_t length, RadioIndic
         return false;
     }
     switch (id) {
-        case RIL_UNSOL_RESPONSE_SIM_STATUS_CHANGED:
-            indication->simStatusChanged(type);
+        case RIL_UNSOL_RESPONSE_SIM_STATUS_CHANGED: {
+            const bool sent = indication->simStatusChanged(type).isOk();
             queryUiccApplicationsEnabled();
-            return true;
+            return sent;
+        }
         case RIL_UNSOL_SIM_REFRESH:
             if (const auto* refresh = responseAs<RIL_SimRefreshResponse_v7>(data, length)) {
-                indication->simRefresh(type, {
-                                                     .type = refresh->result,
-                                                     .efId = refresh->ef_id,
-                                                     .aid = toString(refresh->aid),
-                                             });
+                return indication
+                        ->simRefresh(type,
+                                     {
+                                             .type = refresh->result,
+                                             .efId = refresh->ef_id,
+                                             .aid = toString(refresh->aid),
+                                     })
+                        .isOk();
             }
-            return true;
+            return false;
         case RIL_UNSOL_STK_SESSION_END:
-            indication->stkSessionEnd(type);
-            return true;
+            return indication->stkSessionEnd(type).isOk();
         case RIL_UNSOL_STK_PROACTIVE_COMMAND:
-            indication->stkProactiveCommand(type, toString(static_cast<const char*>(data)));
-            return true;
+            return indication->stkProactiveCommand(type, toString(static_cast<const char*>(data)))
+                    .isOk();
         case RIL_UNSOL_STK_EVENT_NOTIFY:
-            indication->stkEventNotify(type, toString(static_cast<const char*>(data)));
-            return true;
+            return indication->stkEventNotify(type, toString(static_cast<const char*>(data)))
+                    .isOk();
         case RIL_UNSOL_UICC_SUBSCRIPTION_STATUS_CHANGED:
             if (const auto activate = responseInt(data, length)) {
-                indication->subscriptionStatusChanged(type, *activate != 0);
+                return indication->subscriptionStatusChanged(type, *activate != 0).isOk();
             }
-            return true;
+            return false;
         case SEC_UNSOL_UICC_APPLICATIONS_ENABLEMENT_CHANGED:
             if (const auto enabled = responseInt(data, length)) {
                 updateUiccApplicationsEnabled(*enabled != 0);
