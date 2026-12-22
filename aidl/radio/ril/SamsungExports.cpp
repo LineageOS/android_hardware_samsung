@@ -7,12 +7,35 @@
 
 #include <samsung_ril/VendorRil.h>
 
+#include <android-base/file.h>
 #include <android-base/logging.h>
+#include <android-base/parseint.h>
 #include <android-base/properties.h>
+#include <android-base/strings.h>
 
+#include <cstdint>
+#include <cstring>
 #include <string>
 
 using android::hardware::radio::samsung::VendorRil;
+
+namespace {
+
+struct SecPacketBytes {
+    uint64_t rxBytes;
+    uint64_t txBytes;
+};
+
+bool readNetStat(const char* interface, const char* stat, uint64_t* out) {
+    std::string content;
+    const auto path = std::string("/sys/class/net/") + interface + "/statistics/" + stat;
+    if (!android::base::ReadFileToString(path, &content)) {
+        return false;
+    }
+    return android::base::ParseUint(android::base::Trim(content), out);
+}
+
+}  // namespace
 
 // Symbols libsec-ril imports from libril_sem. The file, command, settings and APN calls
 // are only served by Samsung's framework, so the blob falls back to its defaults.
@@ -52,7 +75,17 @@ int RIL_LoadApnProfFromDB(int slot, const char* selection, void* profile) {
 }
 
 int RIL_ReadPacketBytes(int slot, const char* interface, void* bytes) {
-    return -1;
+    if (interface == nullptr || interface[0] == '\0' || std::strchr(interface, '/') != nullptr ||
+        std::strcmp(interface, ".") == 0 || std::strcmp(interface, "..") == 0 || bytes == nullptr) {
+        return -1;
+    }
+    SecPacketBytes stats = {};
+    if (!readNetStat(interface, "rx_bytes", &stats.rxBytes) ||
+        !readNetStat(interface, "tx_bytes", &stats.txBytes)) {
+        return -1;
+    }
+    std::memcpy(bytes, &stats, sizeof(stats));
+    return 0;
 }
 
 }  // extern "C"
