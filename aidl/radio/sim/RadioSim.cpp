@@ -298,9 +298,26 @@ ScopedAStatus RadioSim::setAllowedCarriers(int32_t serial, const sim::CarrierRes
 
 ScopedAStatus RadioSim::setCarrierInfoForImsiEncryption(
         int32_t serial, const sim::ImsiEncryptionInfo& imsiEncryptionInfo) {
-    LOG_NOT_SUPPORTED;
-    sendResponse(&sim::IRadioSimResponse::setCarrierInfoForImsiEncryptionResponse,
-                 notSupported(serial));
+    LOG_CALL;
+    SecCarrierInfoForImsiEncryption info = {
+            .base =
+                    {
+                            .mcc = cString(imsiEncryptionInfo.mcc),
+                            .mnc = cString(imsiEncryptionInfo.mnc),
+                            .carrierKey = const_cast<uint8_t*>(
+                                    imsiEncryptionInfo.carrierKey.empty()
+                                            ? nullptr
+                                            : imsiEncryptionInfo.carrierKey.data()),
+                            .carrierKeyLength =
+                                    static_cast<int32_t>(imsiEncryptionInfo.carrierKey.size()),
+                            .keyIdentifier = cString(imsiEncryptionInfo.keyIdentifier),
+                            .expirationTime = imsiEncryptionInfo.expirationTime,
+                    },
+            .publicKeyType = static_cast<int>(imsiEncryptionInfo.keyType),
+    };
+    mSlot.request(
+            RIL_REQUEST_SET_CARRIER_INFO_IMSI_ENCRYPTION, &info, sizeof(info),
+            statusResponse(serial, &sim::IRadioSimResponse::setCarrierInfoForImsiEncryptionResponse));
     return ok();
 }
 
