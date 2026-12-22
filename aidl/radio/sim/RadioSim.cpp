@@ -333,8 +333,15 @@ ScopedAStatus RadioSim::setSimCardPower(int32_t serial, sim::CardPowerState powe
 }
 
 ScopedAStatus RadioSim::setUiccSubscription(int32_t serial, const sim::SelectUiccSub& uiccSub) {
-    LOG_NOT_SUPPORTED;
-    sendResponse(&sim::IRadioSimResponse::setUiccSubscriptionResponse, notSupported(serial));
+    LOG_CALL << ' ' << uiccSub.slot << ' ' << uiccSub.appIndex << ' ' << uiccSub.actStatus;
+    RIL_SelectUiccSub sub = {
+            .slot = uiccSub.slot,
+            .app_index = uiccSub.appIndex,
+            .sub_type = static_cast<RIL_SubscriptionType>(uiccSub.subType),
+            .act_status = static_cast<RIL_UiccSubActStatus>(uiccSub.actStatus),
+    };
+    mSlot.request(RIL_REQUEST_SET_UICC_SUBSCRIPTION, &sub, sizeof(sub),
+                  statusResponse(serial, &sim::IRadioSimResponse::setUiccSubscriptionResponse));
     return ok();
 }
 
