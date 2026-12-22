@@ -10,6 +10,7 @@
 #include <aidl/android/hardware/radio/RadioResponseInfo.h>
 #include <android-base/logging.h>
 #include <android/binder_auto_utils.h>
+#include <android/binder_ibinder.h>
 #include <samsung_ril/structs.h>
 
 #include <cstring>
@@ -66,7 +67,14 @@ using ResponseCallback = std::function<void(RIL_Errno error, const void* data, s
 template <typename Response, typename Indication>
 class RadioService {
   public:
-    virtual ~RadioService() = default;
+    virtual ~RadioService() {
+        std::lock_guard lock(mMutex);
+        unlinkDeathLocked();
+        if (mDeathRecipient != nullptr) {
+            AIBinder_DeathRecipient_delete(mDeathRecipient);
+            mDeathRecipient = nullptr;
+        }
+    }
 
   protected:
     template <typename T>
@@ -111,17 +119,65 @@ class RadioService {
         return mIndication;
     }
 
+    virtual void onClientDied() {}
+
     void setCallbacks(const std::shared_ptr<Response>& response,
                       const std::shared_ptr<Indication>& indication) {
         std::lock_guard lock(mMutex);
+        unlinkDeathLocked();
         mResponse = response;
         mIndication = indication;
+        if (auto* binder = clientBinderLocked()) {
+            if (mDeathRecipient == nullptr) {
+                mDeathRecipient = AIBinder_DeathRecipient_new(&onBinderDied);
+            }
+            if (mDeathRecipient != nullptr) {
+                AIBinder_linkToDeath(binder, mDeathRecipient, this);
+            }
+        }
     }
 
   private:
+    static void onBinderDied(void* cookie) {
+        auto* self = static_cast<RadioService*>(cookie);
+        bool cleared = false;
+        {
+            std::lock_guard lock(self->mMutex);
+            auto* binder = self->clientBinderLocked();
+            if (binder != nullptr && !AIBinder_isAlive(binder)) {
+                self->mResponse.reset();
+                self->mIndication.reset();
+                cleared = true;
+            }
+        }
+        if (cleared) {
+            self->onClientDied();
+        }
+    }
+
+    AIBinder* clientBinderLocked() const {
+        if (mResponse != nullptr) {
+            return mResponse->asBinder().get();
+        }
+        if (mIndication != nullptr) {
+            return mIndication->asBinder().get();
+        }
+        return nullptr;
+    }
+
+    void unlinkDeathLocked() {
+        if (mDeathRecipient == nullptr) {
+            return;
+        }
+        if (auto* binder = clientBinderLocked()) {
+            AIBinder_unlinkToDeath(binder, mDeathRecipient, this);
+        }
+    }
+
     std::mutex mMutex;
     std::shared_ptr<Response> mResponse;
     std::shared_ptr<Indication> mIndication;
+    AIBinder_DeathRecipient* mDeathRecipient = nullptr;
 };
 
 }  // namespace aidl::android::hardware::radio::samsung

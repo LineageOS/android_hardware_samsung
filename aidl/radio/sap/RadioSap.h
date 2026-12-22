@@ -14,6 +14,7 @@ namespace aidl::android::hardware::radio::samsung {
 class RadioSap : public sap::BnSap {
   public:
     explicit RadioSap(RadioSlot& slot);
+    ~RadioSap() override;
 
     ::ndk::ScopedAStatus apduReq(int32_t serial, sap::SapApduType type,
                                  const std::vector<uint8_t>& command) override;
@@ -33,10 +34,12 @@ class RadioSap : public sap::BnSap {
     void onFailure(int32_t serial, int id);
     void onUnsolicited(int id, const void* data, size_t length);
     std::shared_ptr<sap::ISapCallback> callback();
+    static void onBinderDied(void* cookie);
 
     RadioSlot& mSlot;
     std::mutex mMutex;
     std::shared_ptr<sap::ISapCallback> mCallback;
+    AIBinder_DeathRecipient* mDeathRecipient = nullptr;
 };
 
 }  // namespace aidl::android::hardware::radio::samsung
