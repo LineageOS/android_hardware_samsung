@@ -76,6 +76,8 @@ int main() {
         slot->setVendorConfiguration(vendorConfig);
     }
 
+    ABinderProcess_setThreadPoolMaxThreadCount(8);
+
     const auto configName = std::string(RadioConfig::descriptor) + "/default";
     CHECK_EQ(AServiceManager_addService(config->asBinder().get(), configName.c_str()), STATUS_OK);
 
