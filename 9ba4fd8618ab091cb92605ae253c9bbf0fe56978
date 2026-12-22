@@ -51,6 +51,24 @@
       "message": "https://github.com/LineageOS/charter/blob/main/ai-coding-assistants.md",
       "revId": "9ba4fd8618ab091cb92605ae253c9bbf0fe56978",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "bcae641b_e3bf3b54",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38140
+      },
+      "writtenOn": "2026-12-22T13:20:55Z",
+      "side": 1,
+      "message": "Thanks for the pointer, I missed those rules. This change is for 23.2, which is on its way out, so I\u0027m abandoning it. If I bring it to lineage-24.0, I\u0027ll follow the AI guidelines from the start. Elsify, thanks for testing, and sorry for the trouble!",
+      "parentUuid": "b4e9a973_2480e6b2",
+      "revId": "9ba4fd8618ab091cb92605ae253c9bbf0fe56978",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
