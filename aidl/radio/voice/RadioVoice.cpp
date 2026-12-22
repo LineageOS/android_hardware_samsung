@@ -244,8 +244,8 @@ ScopedAStatus RadioVoice::getCallForwardStatus(int32_t serial,
                               infos.push_back(toCallForwardInfo(*list[i]));
                           }
                       }
-                      respond()->getCallForwardStatusResponse(responseInfo(serial, e, valid),
-                                                              infos);
+                      sendResponse(&voice::IRadioVoiceResponse::getCallForwardStatusResponse,
+                                   responseInfo(serial, e, valid), infos);
                   });
     return ok();
 }
@@ -256,9 +256,9 @@ ScopedAStatus RadioVoice::getCallWaiting(int32_t serial, int32_t serviceClass) {
                       [this, serial](auto e, auto data, auto length) {
                           const auto ints = responseInts(data, length);
                           const bool valid = ints.size() == 2;
-                          respond()->getCallWaitingResponse(responseInfo(serial, e, valid),
-                                                            valid && ints[0] == 1,
-                                                            valid ? ints[1] : 0);
+                          sendResponse(&voice::IRadioVoiceResponse::getCallWaitingResponse,
+                                       responseInfo(serial, e, valid), valid && ints[0] == 1,
+                                       valid ? ints[1] : 0);
                       });
     return ok();
 }
@@ -276,8 +276,8 @@ ScopedAStatus RadioVoice::getClir(int32_t serial) {
     mSlot.request(RIL_REQUEST_GET_CLIR, [this, serial](auto e, auto data, auto length) {
         const auto ints = responseInts(data, length);
         const bool valid = ints.size() == 2;
-        respond()->getClirResponse(responseInfo(serial, e, valid), valid ? ints[0] : 0,
-                                   valid ? ints[1] : 0);
+        sendResponse(&voice::IRadioVoiceResponse::getClirResponse, responseInfo(serial, e, valid),
+                     valid ? ints[0] : 0, valid ? ints[1] : 0);
     });
     return ok();
 }
@@ -296,7 +296,8 @@ ScopedAStatus RadioVoice::getCurrentCalls(int32_t serial) {
                 calls.push_back(toCall(*list[i]));
             }
         }
-        respond()->getCurrentCallsResponse(responseInfo(serial, e, valid), calls);
+        sendResponse(&voice::IRadioVoiceResponse::getCurrentCallsResponse,
+                     responseInfo(serial, e, valid), calls);
     });
     return ok();
 }
@@ -315,7 +316,8 @@ ScopedAStatus RadioVoice::getLastCallFailCause(int32_t serial) {
         } else {
             valid = false;
         }
-        respond()->getLastCallFailCauseResponse(responseInfo(serial, e, valid), info);
+        sendResponse(&voice::IRadioVoiceResponse::getLastCallFailCauseResponse,
+                     responseInfo(serial, e, valid), info);
     });
     return ok();
 }

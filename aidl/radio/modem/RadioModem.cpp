@@ -42,8 +42,8 @@ ScopedAStatus RadioModem::enableModem(int32_t serial, bool on) {
 ScopedAStatus RadioModem::getBasebandVersion(int32_t serial) {
     LOG_CALL;
     mSlot.request(RIL_REQUEST_BASEBAND_VERSION, [this, serial](auto e, auto data, auto) {
-        respond()->getBasebandVersionResponse(responseInfo(serial, e),
-                                              toString(static_cast<const char*>(data)));
+        sendResponse(&modem::IRadioModemResponse::getBasebandVersionResponse,
+                     responseInfo(serial, e), toString(static_cast<const char*>(data)));
     });
     return ok();
 }
@@ -53,23 +53,24 @@ ScopedAStatus RadioModem::getDeviceIdentity(int32_t serial) {
     mSlot.request(RIL_REQUEST_DEVICE_IDENTITY, [this, serial](auto e, auto data, auto length) {
         const auto* ids = static_cast<char* const*>(data);
         const bool valid = ids != nullptr && length == 4 * sizeof(char*);
-        respond()->getDeviceIdentityResponse(
-                responseInfo(serial, e, valid), valid ? toString(ids[0]) : "",
-                valid ? toString(ids[1]) : "", valid ? toString(ids[2]) : "",
-                valid ? toString(ids[3]) : "");
+        sendResponse(&modem::IRadioModemResponse::getDeviceIdentityResponse,
+                     responseInfo(serial, e, valid), valid ? toString(ids[0]) : "",
+                     valid ? toString(ids[1]) : "", valid ? toString(ids[2]) : "",
+                     valid ? toString(ids[3]) : "");
     });
     return ok();
 }
 
 ScopedAStatus RadioModem::getHardwareConfig(int32_t serial) {
     LOG_NOT_SUPPORTED;
-    respond()->getHardwareConfigResponse(notSupported(serial), {});
+    sendResponse(&modem::IRadioModemResponse::getHardwareConfigResponse, notSupported(serial), {});
     return ok();
 }
 
 ScopedAStatus RadioModem::getModemActivityInfo(int32_t serial) {
     LOG_NOT_SUPPORTED;
-    respond()->getModemActivityInfoResponse(notSupported(serial), {});
+    sendResponse(&modem::IRadioModemResponse::getModemActivityInfoResponse, notSupported(serial),
+                 {});
     return ok();
 }
 
@@ -97,32 +98,33 @@ ScopedAStatus RadioModem::getRadioCapability(int32_t serial) {
                     .status = rc->status,
             };
         }
-        respond()->getRadioCapabilityResponse(responseInfo(serial, e, rc != nullptr), capability);
+        sendResponse(&modem::IRadioModemResponse::getRadioCapabilityResponse,
+                     responseInfo(serial, e, rc != nullptr), capability);
     });
     return ok();
 }
 
 ScopedAStatus RadioModem::nvReadItem(int32_t serial, modem::NvItem itemId) {
     LOG_NOT_SUPPORTED;
-    respond()->nvReadItemResponse(notSupported(serial), {});
+    sendResponse(&modem::IRadioModemResponse::nvReadItemResponse, notSupported(serial), {});
     return ok();
 }
 
 ScopedAStatus RadioModem::nvResetConfig(int32_t serial, modem::ResetNvType resetType) {
     LOG_NOT_SUPPORTED;
-    respond()->nvResetConfigResponse(notSupported(serial));
+    sendResponse(&modem::IRadioModemResponse::nvResetConfigResponse, notSupported(serial));
     return ok();
 }
 
 ScopedAStatus RadioModem::nvWriteCdmaPrl(int32_t serial, const std::vector<uint8_t>& prl) {
     LOG_NOT_SUPPORTED;
-    respond()->nvWriteCdmaPrlResponse(notSupported(serial));
+    sendResponse(&modem::IRadioModemResponse::nvWriteCdmaPrlResponse, notSupported(serial));
     return ok();
 }
 
 ScopedAStatus RadioModem::nvWriteItem(int32_t serial, const modem::NvWriteItem& item) {
     LOG_NOT_SUPPORTED;
-    respond()->nvWriteItemResponse(notSupported(serial));
+    sendResponse(&modem::IRadioModemResponse::nvWriteItemResponse, notSupported(serial));
     return ok();
 }
 
@@ -143,7 +145,7 @@ ScopedAStatus RadioModem::sendDeviceState(int32_t serial, modem::DeviceStateType
 
 ScopedAStatus RadioModem::setRadioCapability(int32_t serial, const modem::RadioCapability& rc) {
     LOG_NOT_SUPPORTED;
-    respond()->setRadioCapabilityResponse(notSupported(serial), {});
+    sendResponse(&modem::IRadioModemResponse::setRadioCapabilityResponse, notSupported(serial), {});
     return ok();
 }
 
@@ -168,7 +170,8 @@ ScopedAStatus RadioModem::getImei(int32_t serial) {
                     .svn = std::string(imei->svn, strnlen(imei->svn, sizeof(imei->svn))),
             };
         }
-        respond()->getImeiResponse(responseInfo(serial, e, imei != nullptr), info);
+        sendResponse(&modem::IRadioModemResponse::getImeiResponse,
+                     responseInfo(serial, e, imei != nullptr), info);
     });
     return ok();
 }
