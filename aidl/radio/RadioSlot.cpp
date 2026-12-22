@@ -231,7 +231,7 @@ void RadioSlot::onUnsolicited(int id, const void* data, size_t length) {
             }
             sent = mModem->onUnsolicited(unsol, data, length, type);
             if (unsol == RIL_UNSOL_RESPONSE_RADIO_STATE_CHANGED) {
-                sendVendorConfiguration();
+                VendorRil::get().post([this] { sendVendorConfiguration(); });
             }
             break;
         case SEC_UNSOL_NETWORK:
