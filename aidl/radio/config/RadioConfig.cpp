@@ -199,9 +199,10 @@ void RadioConfig::switchHybridSlot(std::vector<uint8_t> actions,
 }
 
 ScopedAStatus RadioConfig::getSimultaneousCallingSupport(int32_t serial) {
-    LOG_NOT_SUPPORTED;
+    LOG_CALL;
+    // V3+ requires returning an empty list rather than REQUEST_NOT_SUPPORTED when DSDA is inactive.
     sendResponse(&config::IRadioConfigResponse::getSimultaneousCallingSupportResponse,
-                 notSupported(serial), {});
+                 responseInfo(serial, RadioError::NONE), {});
     return ok();
 }
 
