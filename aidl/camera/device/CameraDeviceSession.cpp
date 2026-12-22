@@ -894,6 +894,25 @@ ndk::ScopedAStatus CameraDeviceSession::configureStreams(
         return fromStatus(Status::INTERNAL_ERROR);
     }
 
+    // Samsung HALs only select high fps sensor modes for the Samsung camera app
+    ::android::hardware::camera::common::helper::CameraMetadata sessionParams;
+    camera_metadata_ro_entry_t fpsRange{};
+    bool highFps = paramBuffer != nullptr &&
+                   !find_camera_metadata_ro_entry(paramBuffer, ANDROID_CONTROL_AE_TARGET_FPS_RANGE,
+                                                  &fpsRange) &&
+                   fpsRange.count == 2 && fpsRange.data.i32[1] > 30;
+    auto setParameters = reinterpret_cast<int (*)(const camera3_device_t*, const char*)>(
+            mDevice->ops->reserved[0]);
+    if (setParameters != nullptr) {
+        setParameters(mDevice, highFps ? "samsungcamera=true" : "samsungcamera=false");
+    }
+    if (highFps) {
+        sessionParams = paramBuffer;
+        sessionParams.update(0x80ca0050 /* recordingMaxFps */, &fpsRange.data.i32[1], 1);
+        sessionParams.update(0x80ca0051 /* recordingMinFps */, &fpsRange.data.i32[0], 1);
+        stream_list.session_parameters = sessionParams.getAndLock();
+    }
+
     ATRACE_BEGIN("camera3->configure_streams");
     status_t ret = mDevice->ops->configure_streams(mDevice, &stream_list);
     ATRACE_END();
