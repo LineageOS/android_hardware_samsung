@@ -133,6 +133,13 @@ struct SecPhoneCapability {
 
 static_assert(sizeof(SecPhoneCapability) == 0x10);
 
+struct SecCarrierInfoForImsiEncryption {
+    RIL_CarrierInfoForImsiEncryption base;
+    int publicKeyType;
+};
+
+static_assert(sizeof(SecCarrierInfoForImsiEncryption) == 0x38);
+
 struct SecImei {
     int type;
     char imei[0x22];
