@@ -9,6 +9,7 @@
 
 #include <android-base/logging.h>
 #include <android-base/properties.h>
+#include <samsung_ril/VendorRil.h>
 
 #include <chrono>
 #include <string>
@@ -21,6 +22,13 @@ namespace {
 
 constexpr char kCallStateProperty[] = "vendor.calls.state";
 constexpr size_t kMaxCalls = 64;
+
+void clearAudioSlotAsync(std::optional<uint64_t> generation) {
+    if (generation.has_value()) {
+        ::android::hardware::radio::samsung::VendorRil::get().post(
+                [gen = *generation] { AudioCallSlot::get().set(-1, gen); });
+    }
+}
 
 bool readCallStates(const void* data, size_t length, unsigned* mask) {
     if (length % sizeof(SecCall*) != 0 || length > kMaxCalls * sizeof(SecCall*) ||
@@ -67,6 +75,8 @@ CallStatePublisher::Query CallStatePublisher::beginQuery(RIL_SOCKET_ID socket) {
 void CallStatePublisher::completeQuery(RIL_SOCKET_ID socket, const Query& query, RIL_Errno error,
                                        const void* data, size_t length) {
     std::optional<int> audioSlot;
+    uint64_t audioGen = 0;
+    std::optional<uint64_t> clearedGen;
     {
         std::lock_guard lock(mMutex);
         if (!valid(socket) || query.generation != mSlotGeneration[socket] ||
@@ -75,21 +85,28 @@ void CallStatePublisher::completeQuery(RIL_SOCKET_ID socket, const Query& query,
         }
         mLastSerial[socket] = query.serial;
         if (error == RIL_E_RADIO_NOT_AVAILABLE) {
-            resetLocked(socket);
-            return;
+            clearedGen = resetLocked(socket);
+        } else {
+            unsigned mask;
+            if (error != RIL_E_SUCCESS || !readCallStates(data, length, &mask)) {
+                return;
+            }
+            mSlots[socket] = mask;
+            // Publish unchanged masks too, so a new voice session can start.
+            publishLocked();
+            audioSlot = updateAudioSlotLocked();
+            if (audioSlot.has_value()) {
+                audioGen = ++mAudioGeneration;
+            }
         }
-        unsigned mask;
-        if (error != RIL_E_SUCCESS || !readCallStates(data, length, &mask)) {
-            return;
-        }
-        mSlots[socket] = mask;
-        // Publish unchanged masks too, so a new voice session can start.
-        publishLocked();
-        audioSlot = updateAudioSlotLocked();
     }
-    if (audioSlot.has_value() && !AudioCallSlot::get().set(*audioSlot)) {
+    if (clearedGen.has_value()) {
+        clearAudioSlotAsync(clearedGen);
+        return;
+    }
+    if (audioSlot.has_value() && !AudioCallSlot::get().set(*audioSlot, audioGen)) {
         std::lock_guard lock(mMutex);
-        if (mAudioSlot == *audioSlot) {
+        if (mAudioGeneration == audioGen && mAudioSlot == *audioSlot) {
             mAudioSlot = -1;
         }
     }
@@ -103,29 +120,43 @@ void CallStatePublisher::invalidate(RIL_SOCKET_ID socket) {
 }
 
 void CallStatePublisher::reset(RIL_SOCKET_ID socket) {
-    std::lock_guard lock(mMutex);
-    if (valid(socket)) {
-        resetLocked(socket);
+    std::optional<uint64_t> clearedGen;
+    {
+        std::lock_guard lock(mMutex);
+        if (valid(socket)) {
+            clearedGen = resetLocked(socket);
+        }
     }
+    clearAudioSlotAsync(clearedGen);
 }
 
 void CallStatePublisher::resetAll() {
-    std::lock_guard lock(mMutex);
-    for (auto& generation : mSlotGeneration) {
-        ++generation;
+    std::optional<uint64_t> clearedGen;
+    {
+        std::lock_guard lock(mMutex);
+        for (auto& generation : mSlotGeneration) {
+            ++generation;
+        }
+        mSlots = {};
+        if (mAudioSlot >= 0) {
+            mAudioSlot = -1;
+            clearedGen = ++mAudioGeneration;
+        }
+        publishLocked();
     }
-    mSlots = {};
-    mAudioSlot = -1;
-    publishLocked();
+    clearAudioSlotAsync(clearedGen);
 }
 
-void CallStatePublisher::resetLocked(RIL_SOCKET_ID socket) {
+std::optional<uint64_t> CallStatePublisher::resetLocked(RIL_SOCKET_ID socket) {
+    std::optional<uint64_t> clearedGen;
     ++mSlotGeneration[socket];
     mSlots[socket] = 0;
     if (mAudioSlot == socket) {
         mAudioSlot = -1;
+        clearedGen = ++mAudioGeneration;
     }
     publishLocked();
+    return clearedGen;
 }
 
 std::optional<int> CallStatePublisher::updateAudioSlotLocked() {
