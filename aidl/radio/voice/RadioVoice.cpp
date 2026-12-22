@@ -85,8 +85,8 @@ struct DialRequest {
             uus = {
                     .uusType = static_cast<RIL_UUS_Type>(info.uusType),
                     .uusDcs = static_cast<RIL_UUS_DCS>(info.uusDcs),
-                    .uusData = cString(info.uusData),
                     .uusLength = static_cast<int>(info.uusData.size()),
+                    .uusData = cString(info.uusData),
             };
             dial.uusInfo = &uus;
         }
