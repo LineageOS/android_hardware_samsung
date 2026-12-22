@@ -122,6 +122,12 @@ RIL_RadioState VendorRil::radioState(RIL_SOCKET_ID socket) {
     return mFunctions->onStateRequest(socket);
 }
 
+void VendorRil::onPhoneDied(RIL_SOCKET_ID socket) {
+    if (mFunctions != nullptr && mFunctions->onPhoneDied != nullptr) {
+        mFunctions->onPhoneDied(socket);
+    }
+}
+
 const char* VendorRil::version() {
     return mFunctions->getVersion != nullptr ? mFunctions->getVersion() : "unknown";
 }

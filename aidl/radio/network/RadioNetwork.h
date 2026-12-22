@@ -104,6 +104,8 @@ class RadioNetwork
     bool onUnsolicited(int id, const void* data, size_t length, RadioIndicationType type);
 
   private:
+    void onClientDied() override;
+
     struct Nitz {
         std::string time;
         int64_t receivedTimeMs;

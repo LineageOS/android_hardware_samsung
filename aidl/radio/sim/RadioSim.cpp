@@ -27,7 +27,13 @@ ScopedAStatus RadioSim::setResponseFunctions(
         const std::shared_ptr<sim::IRadioSimResponse>& response,
         const std::shared_ptr<sim::IRadioSimIndication>& indication) {
     setCallbacks(response, indication);
+    mSlot.onClientRegistered(RadioSlot::ClientService::Sim,
+                             response != nullptr || indication != nullptr);
     return ok();
+}
+
+void RadioSim::onClientDied() {
+    mSlot.onClientDied(RadioSlot::ClientService::Sim);
 }
 
 ScopedAStatus RadioSim::responseAcknowledgement() {

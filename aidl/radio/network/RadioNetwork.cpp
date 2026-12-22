@@ -41,12 +41,19 @@ ScopedAStatus RadioNetwork::setResponseFunctions(
         RadioSlot::VendorRil::get().setClientHalVersion(mSlot.socket(), version);
     }
 
+    mSlot.onClientRegistered(RadioSlot::ClientService::Network,
+                             response != nullptr || indication != nullptr);
+
     // Replay the last NITZ to a new client, like libril.
     std::lock_guard lock(mNitzMutex);
     if (indication != nullptr && mLastNitz.has_value()) {
         indication->nitzTimeReceived(kUnsolicited, mLastNitz->time, mLastNitz->receivedTimeMs, 0);
     }
     return ok();
+}
+
+void RadioNetwork::onClientDied() {
+    mSlot.onClientDied(RadioSlot::ClientService::Network);
 }
 
 ScopedAStatus RadioNetwork::responseAcknowledgement() {

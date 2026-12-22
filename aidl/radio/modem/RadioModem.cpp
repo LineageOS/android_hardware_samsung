@@ -20,11 +20,17 @@ ScopedAStatus RadioModem::setResponseFunctions(
         const std::shared_ptr<modem::IRadioModemResponse>& response,
         const std::shared_ptr<modem::IRadioModemIndication>& indication) {
     setCallbacks(response, indication);
+    mSlot.onClientRegistered(RadioSlot::ClientService::Modem,
+                             response != nullptr || indication != nullptr);
     if (indication != nullptr) {
         indication->rilConnected(kUnsolicited);
         indication->radioStateChanged(kUnsolicited, radioState());
     }
     return ok();
+}
+
+void RadioModem::onClientDied() {
+    mSlot.onClientDied(RadioSlot::ClientService::Modem);
 }
 
 ScopedAStatus RadioModem::responseAcknowledgement() {
