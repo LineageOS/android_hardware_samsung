@@ -90,6 +90,7 @@ class RadioSim : public sim::BnRadioSim,
     bool onUnsolicited(int id, const void* data, size_t length, RadioIndicationType type);
 
   private:
+    void onClientDied() override;
     void transmitApdu(int32_t serial, int request, const sim::SimApdu& message,
                       const std::string& apduData);
     std::string addMepA1Port(const std::string& hex, int32_t& p3);
