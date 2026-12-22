@@ -22,11 +22,14 @@ ScopedAStatus RadioModem::setResponseFunctions(
     setCallbacks(response, indication);
     mSlot.onClientRegistered(RadioSlot::ClientService::Modem,
                              response != nullptr || indication != nullptr);
-    if (indication != nullptr) {
+    return ok();
+}
+
+void RadioModem::notifyConnected() {
+    if (const auto indication = indicate()) {
         indication->rilConnected(kUnsolicited);
         indication->radioStateChanged(kUnsolicited, radioState());
     }
-    return ok();
 }
 
 void RadioModem::onClientDied() {

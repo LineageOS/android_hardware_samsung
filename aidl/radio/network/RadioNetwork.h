@@ -101,6 +101,7 @@ class RadioNetwork
     ::ndk::ScopedAStatus disablePrioritizedNetworkScan(int32_t serial) override;
     ::ndk::ScopedAStatus getSupportedNetworkAlertCategories(int32_t serial) override;
 
+    void replayLastNitz();
     bool onUnsolicited(int id, const void* data, size_t length, RadioIndicationType type);
 
   private:

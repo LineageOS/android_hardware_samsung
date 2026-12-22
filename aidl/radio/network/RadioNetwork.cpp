@@ -43,13 +43,18 @@ ScopedAStatus RadioNetwork::setResponseFunctions(
 
     mSlot.onClientRegistered(RadioSlot::ClientService::Network,
                              response != nullptr || indication != nullptr);
+    return ok();
+}
 
-    // Replay the last NITZ to a new client, like libril.
+void RadioNetwork::replayLastNitz() {
+    const auto indication = indicate();
+    if (indication == nullptr) {
+        return;
+    }
     std::lock_guard lock(mNitzMutex);
-    if (indication != nullptr && mLastNitz.has_value()) {
+    if (mLastNitz.has_value()) {
         indication->nitzTimeReceived(kUnsolicited, mLastNitz->time, mLastNitz->receivedTimeMs, 0);
     }
-    return ok();
 }
 
 void RadioNetwork::onClientDied() {

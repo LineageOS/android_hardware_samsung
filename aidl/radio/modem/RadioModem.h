@@ -41,6 +41,7 @@ class RadioModem : public modem::BnRadioModem,
                                        bool preferredForEmergencyCall) override;
     ::ndk::ScopedAStatus getImei(int32_t serial) override;
 
+    void notifyConnected();
     bool onUnsolicited(int id, const void* data, size_t length, RadioIndicationType type);
 
   private:

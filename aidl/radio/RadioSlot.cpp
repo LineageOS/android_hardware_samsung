@@ -29,6 +29,13 @@ namespace aidl::android::hardware::radio::samsung {
 
 namespace {
 
+constexpr uint8_t kAllClients = static_cast<uint8_t>(RadioSlot::ClientService::Data) |
+                                static_cast<uint8_t>(RadioSlot::ClientService::Messaging) |
+                                static_cast<uint8_t>(RadioSlot::ClientService::Modem) |
+                                static_cast<uint8_t>(RadioSlot::ClientService::Network) |
+                                static_cast<uint8_t>(RadioSlot::ClientService::Sim) |
+                                static_cast<uint8_t>(RadioSlot::ClientService::Voice);
+
 template <typename T>
 void publishService(const std::shared_ptr<T>& service, const std::string& instance) {
     const auto name = std::string(T::descriptor) + "/" + instance;
@@ -72,12 +79,32 @@ void RadioSlot::publish() {
 
 void RadioSlot::onClientRegistered(ClientService service, bool connected) {
     const auto bit = static_cast<uint8_t>(service);
-    std::lock_guard lock(mClientsMutex);
-    if (connected) {
-        mConnectedClients |= bit;
-    } else {
-        mConnectedClients &= ~bit;
+    bool allConnected = false;
+    {
+        std::lock_guard lock(mClientsMutex);
+        if (connected) {
+            mConnectedClients |= bit;
+            mPendingConnect |= bit;
+            if (mPendingConnect == kAllClients) {
+                mPendingConnect = 0;
+                allConnected = true;
+            }
+        } else {
+            mConnectedClients &= ~bit;
+            mPendingConnect &= ~bit;
+        }
     }
+    if (allConnected) {
+        onAllClientsConnected();
+    }
+}
+
+void RadioSlot::onAllClientsConnected() {
+    LOG(INFO) << mInstance << ": all radio services connected";
+    ::android::base::SetProperty("ril.phone.connected." + mInstance, "true");
+    mModem->notifyConnected();
+    mNetwork->replayLastNitz();
+    sendVendorConfiguration();
 }
 
 void RadioSlot::onClientDied(ClientService service) {
@@ -87,6 +114,7 @@ void RadioSlot::onClientDied(ClientService service) {
         std::lock_guard lock(mClientsMutex);
         const uint8_t before = mConnectedClients;
         mConnectedClients &= ~bit;
+        mPendingConnect &= ~bit;
         allDisconnected = before != 0 && mConnectedClients == 0;
     }
     if (!allDisconnected) {

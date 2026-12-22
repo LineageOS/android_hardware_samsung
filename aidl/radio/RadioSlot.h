@@ -59,6 +59,7 @@ class RadioSlot {
     const std::string& instance() const { return mInstance; }
 
   private:
+    void onAllClientsConnected();
     void onUnsolicited(int id, const void* data, size_t length);
     void sendVendorConfiguration();
 
@@ -67,6 +68,7 @@ class RadioSlot {
 
     std::mutex mClientsMutex;
     uint8_t mConnectedClients = 0;
+    uint8_t mPendingConnect = 0;
 
     std::mutex mVendorConfigMutex;
     std::vector<std::pair<std::string, std::string>> mVendorConfig;
