@@ -1,5 +1,23 @@
 {
-  "comments": [],
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "aed7f33f_3503e761",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38141
+      },
+      "writtenOn": "2026-12-22T08:25:39Z",
+      "side": 1,
+      "message": "Hi Atakan! I saw you closed this one and 505790. Was there a problem with the approach, or is it covered by your fingerprint rework?\n\nI\u0027m asking because enroll() in lineage-24.0 still has the unbounded \"while (!mCaptureReady)\" loop. If the capture ready event never comes, for example because ss_fingerprint_enroll() already failed, the call never returns and enrolling hangs. I hit this on the S21 during the first setup.\n\nIf you\u0027d like it fixed differently, just tell me how and I\u0027ll redo it for lineage-24.0. And thanks for your work on the exy2100 trees, my S21 builds are based on them!",
+      "revId": "fe8e461a43ef52a4c5a56b9bc46a7acc5bdd7785",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ],
   "submitRequirementResults": [
     {
       "submitRequirement": {
