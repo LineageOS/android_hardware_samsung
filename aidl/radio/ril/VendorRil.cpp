@@ -110,6 +110,14 @@ void VendorRil::sapRequest(RIL_SOCKET_ID socket, int id, const void* data, size_
 
 void VendorRil::dispatch(const SecRilFunctions* functions, RIL_SOCKET_ID socket, int id,
                          const void* data, size_t length, ResponseCallback callback) {
+    if (functions == nullptr || functions->onRequest == nullptr) {
+        LOG(ERROR) << "Cannot dispatch request " << id << " on socket " << socket
+                   << ": vendor RIL not loaded";
+        if (callback) {
+            callback(RIL_E_RADIO_NOT_AVAILABLE, nullptr, 0);
+        }
+        return;
+    }
     auto* request = new Request{id, socket, std::move(callback)};
     {
         std::lock_guard lock(mRequestsMutex);
@@ -119,6 +127,9 @@ void VendorRil::dispatch(const SecRilFunctions* functions, RIL_SOCKET_ID socket,
 }
 
 RIL_RadioState VendorRil::radioState(RIL_SOCKET_ID socket) {
+    if (mFunctions == nullptr || mFunctions->onStateRequest == nullptr) {
+        return RADIO_STATE_UNAVAILABLE;
+    }
     return mFunctions->onStateRequest(socket);
 }
 
@@ -129,7 +140,8 @@ void VendorRil::onPhoneDied(RIL_SOCKET_ID socket) {
 }
 
 const char* VendorRil::version() {
-    return mFunctions->getVersion != nullptr ? mFunctions->getVersion() : "unknown";
+    return mFunctions != nullptr && mFunctions->getVersion != nullptr ? mFunctions->getVersion()
+                                                                      : "unknown";
 }
 
 void VendorRil::setClientHalVersion(RIL_SOCKET_ID socket, int version) {
