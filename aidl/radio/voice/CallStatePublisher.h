@@ -38,7 +38,7 @@ class CallStatePublisher {
 
     CallStatePublisher();
     bool valid(RIL_SOCKET_ID socket) const;
-    void resetLocked(RIL_SOCKET_ID socket);
+    std::optional<uint64_t> resetLocked(RIL_SOCKET_ID socket);
     void publishLocked();
     std::optional<int> updateAudioSlotLocked();
 
@@ -50,6 +50,7 @@ class CallStatePublisher {
     std::array<uint64_t, kSlots> mSlotGeneration{};
     std::array<uint64_t, kSlots> mLastSerial{};
     int mAudioSlot = -1;
+    uint64_t mAudioGeneration = 0;
 };
 
 }  // namespace aidl::android::hardware::radio::samsung

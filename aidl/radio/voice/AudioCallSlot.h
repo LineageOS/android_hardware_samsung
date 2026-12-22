@@ -7,6 +7,7 @@
 
 #include <android/hardware/audio/7.0/IPrimaryDevice.h>
 
+#include <cstdint>
 #include <mutex>
 
 namespace aidl::android::hardware::radio::samsung {
@@ -18,7 +19,7 @@ class AudioCallSlot {
     static AudioCallSlot& get();
 
     // Moves the voice session to the slot, or ends it for -1.
-    bool set(int slot);
+    bool set(int slot, uint64_t generation);
 
   private:
     AudioCallSlot() = default;
@@ -31,6 +32,7 @@ class AudioCallSlot {
     ::android::sp<::android::hardware::audio::V7_0::IDevice> mDevice;
     // -2 after a partial update, so that the next one clears both sessions.
     int mSlot = -1;
+    uint64_t mGeneration = 0;
 };
 
 }  // namespace aidl::android::hardware::radio::samsung

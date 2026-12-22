@@ -70,10 +70,17 @@ bool AudioCallSlot::setParameters(const hidl_vec<ParameterValue>& parameters) {
     return false;
 }
 
-bool AudioCallSlot::set(int slot) {
+bool AudioCallSlot::set(int slot, uint64_t generation) {
     // Voice session IDs of VOICEMMODE1 and VOICEMMODE2, one per SIM.
     static constexpr const char* kVsid[] = {"297816064", "299651072"};
     std::lock_guard lock(mMutex);
+    if (generation < mGeneration) {
+        return true;
+    }
+    mGeneration = generation;
+    if (slot == -1 && mSlot == -1) {
+        return true;
+    }
     bool ok = true;
     if (mSlot != -1) {
         ok = setParameters({{"g_call_state", "1"}});
