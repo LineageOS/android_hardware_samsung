@@ -9,12 +9,12 @@ repos:
       - id: check-yaml
       - id: check-added-large-files
   - repo: https://github.com/pre-commit/mirrors-clang-format
-    rev: v21.1.8
+    rev: v23.1.8
     hooks:
       - id: clang-format
         types_or: [c, c++]
   - repo: https://github.com/macisamuele/language-formatters-pre-commit-hooks
-    rev: v2.15.0
+    rev: v2.17.0
     hooks:
       - id: pretty-format-kotlin
         args: [--autofix, --ktfmt, --ktfmt-style=kotlinlang]
