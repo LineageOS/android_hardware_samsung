@@ -37,8 +37,10 @@ object DolbyCore {
     const val PROFILE_GAME_2 = 7
     const val PROFILE_SPACIAL_AUDIO = 8
 
-    private val audioEffect =
-        runCatching { AudioEffect(EFFECT_TYPE_DAP, AudioEffect.EFFECT_TYPE_NULL, 0, 0) }.getOrNull()
+    private val audioEffect = runCatching {
+        AudioEffect(EFFECT_TYPE_DAP, AudioEffect.EFFECT_TYPE_NULL, 0, 0)
+    }
+        .getOrNull()
 
     fun getProfile(): Int {
         val out = intArrayOf(PROFILE_AUTO)
