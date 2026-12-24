@@ -145,7 +145,9 @@ const char* VendorRil::version() {
 }
 
 void VendorRil::setClientHalVersion(RIL_SOCKET_ID socket, int version) {
-    mClientHalVersion[socket] = version;
+    if (socket >= 0 && socket < RIL_SOCKET_NUM) {
+        mClientHalVersion[socket] = version;
+    }
 }
 
 int VendorRil::clientHalVersion(RIL_SOCKET_ID socket) {
