@@ -647,6 +647,8 @@ bool RadioSim::onUnsolicited(int id, const void* data, size_t length, RadioIndic
                 return indication->subscriptionStatusChanged(type, *activate != 0).isOk();
             }
             return false;
+        case RIL_UNSOL_CARRIER_INFO_IMSI_ENCRYPTION:
+            return indication->carrierInfoForImsiEncryption(type).isOk();
         case SEC_UNSOL_UICC_APPLICATIONS_ENABLEMENT_CHANGED:
             if (const auto enabled = responseInt(data, length)) {
                 updateUiccApplicationsEnabled(*enabled != 0);
