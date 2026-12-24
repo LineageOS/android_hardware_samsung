@@ -1,0 +1,12 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_shared {
+    name: "libVendorSemDataProps",
+    vendor: true,
+    srcs: ["com/samsung/telephony/sysprop/VendorSemDataProps.sysprop"],
+    header_libs: ["libbase_headers"],
+    shared_libs: ["liblog"],
+}

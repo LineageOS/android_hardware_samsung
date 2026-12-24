@@ -1,0 +1,15 @@
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+module: "com.samsung.telephony.sysprop.VendorSemDataProps"
+owner: Platform
+
+prop {
+    api_name: "support_on_demand_pdn"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.support.onDemandPdn"
+}
