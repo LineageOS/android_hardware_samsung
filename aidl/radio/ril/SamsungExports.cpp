@@ -12,10 +12,12 @@
 #include <android-base/parseint.h>
 #include <android-base/properties.h>
 #include <android-base/strings.h>
+#include <fcntl.h>
 
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <string_view>
 
 using android::hardware::radio::samsung::VendorRil;
 
@@ -33,6 +35,13 @@ bool readNetStat(const char* interface, const char* stat, uint64_t* out) {
         return false;
     }
     return android::base::ParseUint(android::base::Trim(content), out);
+}
+
+bool isAllowedReadOnlyPath(std::string_view path) {
+    if (path.empty() || path.find("..") != std::string_view::npos) {
+        return false;
+    }
+    return path.starts_with("/vendor/etc/") || path.starts_with("/data/vendor/");
 }
 
 }  // namespace
@@ -55,9 +64,17 @@ void RIL_RegisterSehBridge(int slot) {
     android::base::SetProperty("ril.halservice.registered.slot" + std::to_string(slot + 1), "true");
 }
 
-int RIL_GetFd(int slot, const char* path, int flags, int mode) {
-    LOG(DEBUG) << __func__ << "(" << slot << ", " << path << ") unsupported";
-    return -1;
+int RIL_GetFd(int slot, const char* path, int flags, int /*mode*/) {
+    if (path == nullptr || (flags & O_ACCMODE) != O_RDONLY || !isAllowedReadOnlyPath(path)) {
+        LOG(DEBUG) << __func__ << "(" << slot << ", " << (path != nullptr ? path : "(null)")
+                   << ") unsupported";
+        return -1;
+    }
+    const int fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) {
+        PLOG(DEBUG) << __func__ << "(" << slot << ", " << path << ") open failed";
+    }
+    return fd;
 }
 
 void RIL_Execute(int slot, const char* command) {
