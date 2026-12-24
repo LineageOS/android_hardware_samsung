@@ -6,6 +6,13 @@
 #pragma once
 
 #include <aidl/android/hardware/radio/data/BnRadioData.h>
+#include <aidl/vendor/samsung/hardware/radio/channel/ISehRadioChannel.h>
+
+#include <cstdint>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
 
 #include "common.h"
 
@@ -55,9 +62,21 @@ class RadioData : public data::BnRadioData,
     bool onUnsolicited(int id, const void* data, size_t length, RadioIndicationType type);
 
   private:
+    using ISehRadioChannel = ::aidl::vendor::samsung::hardware::radio::channel::ISehRadioChannel;
+
     void onClientDied() override;
+    std::shared_ptr<ISehRadioChannel> getEpdgChannel();
+    void sendEpdgFrame(uint8_t mainCmd, uint8_t subCmd, uint8_t cmdType,
+                       const std::vector<uint8_t>& body);
+    void sendEpdgState(bool connected, uint8_t act, uint8_t pdnStatus);
 
     RadioSlot& mSlot;
+    std::string mEpdgServiceName;
+    std::mutex mEpdgMutex;
+    std::shared_ptr<ISehRadioChannel> mEpdgChannel;
+    uint8_t mEpdgSeq = 0;
+    bool mEpdgActive = false;
+    bool mEpdgLoggedUnavailable = false;
 };
 
 }  // namespace aidl::android::hardware::radio::samsung

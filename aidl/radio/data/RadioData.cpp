@@ -8,6 +8,9 @@
 #include "data/RadioData.h"
 
 #include <android-base/strings.h>
+#include <android/binder_ibinder.h>
+#include <android/binder_manager.h>
+#include <samsung_ril/ims.h>
 
 #include <algorithm>
 #include <cstring>
@@ -79,7 +82,10 @@ data::KeepaliveStatus toKeepaliveStatus(const RIL_KeepaliveStatus& status) {
 
 }  // namespace
 
-RadioData::RadioData(RadioSlot& slot) : mSlot(slot) {}
+RadioData::RadioData(RadioSlot& slot)
+    : mSlot(slot),
+      mEpdgServiceName(std::string(ISehRadioChannel::descriptor) +
+                       (slot.socket() == RIL_SOCKET_1 ? "/epdgd" : "/epdgd2")) {}
 
 ScopedAStatus RadioData::setResponseFunctions(
         const std::shared_ptr<data::IRadioDataResponse>& response,
@@ -363,9 +369,113 @@ ScopedAStatus RadioData::setUserDataRoamingEnabled(int32_t serial, bool enabled)
 
 ScopedAStatus RadioData::notifyImsDataNetwork(int32_t serial,
                                               const data::ImsDataNetworkInfo& info) {
-    LOG_NOT_SUPPORTED;
-    sendResponse(&data::IRadioDataResponse::notifyImsDataNetworkResponse, notSupported(serial));
+    LOG_CALL << ' ' << toString(info.accessNetwork) << " state=" << toString(info.dataNetworkState)
+             << " transport=" << toString(info.physicalTransportType);
+
+    if (info.accessNetwork == AccessNetwork::IWLAN) {
+        const bool connected = info.dataNetworkState == data::DataNetworkState::CONNECTED;
+        const bool connecting = info.dataNetworkState == data::DataNetworkState::CONNECTING;
+        const uint8_t act = info.physicalTransportType == data::TransportType::WWAN ? 49 : 48;
+        const uint8_t pdnStatus = connected ? 1 : (connecting ? 2 : 0);
+        {
+            std::lock_guard lock(mEpdgMutex);
+            mEpdgActive = connected || connecting;
+        }
+        sendEpdgState(connected, act, pdnStatus);
+    } else {
+        bool wasActive = false;
+        {
+            std::lock_guard lock(mEpdgMutex);
+            wasActive = mEpdgActive;
+            mEpdgActive = false;
+        }
+        if (wasActive) {
+            sendEpdgState(false, 48, 0);
+        }
+    }
+
+    sendResponse(&data::IRadioDataResponse::notifyImsDataNetworkResponse,
+                 responseInfo(serial, RadioError::NONE));
     return ok();
+}
+
+std::shared_ptr<RadioData::ISehRadioChannel> RadioData::getEpdgChannel() {
+    {
+        std::lock_guard lock(mEpdgMutex);
+        if (mEpdgChannel != nullptr && AIBinder_isAlive(mEpdgChannel->asBinder().get())) {
+            return mEpdgChannel;
+        }
+        mEpdgChannel.reset();
+    }
+
+    ::ndk::SpAIBinder binder(AServiceManager_checkService(mEpdgServiceName.c_str()));
+    if (binder.get() == nullptr) {
+        std::lock_guard lock(mEpdgMutex);
+        if (!mEpdgLoggedUnavailable) {
+            LOG(INFO) << mEpdgServiceName << " is not available yet";
+            mEpdgLoggedUnavailable = true;
+        }
+        return nullptr;
+    }
+
+    auto channel = ISehRadioChannel::fromBinder(binder);
+    if (channel == nullptr) {
+        return nullptr;
+    }
+
+    std::lock_guard lock(mEpdgMutex);
+    mEpdgChannel = channel;
+    mEpdgLoggedUnavailable = false;
+    LOG(INFO) << "Connected to " << mEpdgServiceName;
+    return channel;
+}
+
+void RadioData::sendEpdgFrame(uint8_t mainCmd, uint8_t subCmd, uint8_t cmdType,
+                              const std::vector<uint8_t>& body) {
+    auto channel = getEpdgChannel();
+    if (channel == nullptr) {
+        return;
+    }
+
+    uint8_t mSeq = 0;
+    {
+        std::lock_guard lock(mEpdgMutex);
+        mSeq = mEpdgSeq++;
+    }
+
+    const size_t totalLen = kSecIpcIilHeaderSize + body.size();
+    std::vector<uint8_t> frame;
+    frame.reserve(totalLen);
+    frame.push_back(static_cast<uint8_t>(totalLen & 0xff));
+    frame.push_back(static_cast<uint8_t>((totalLen >> 8) & 0xff));
+    frame.push_back(mSeq);
+    frame.push_back(0);
+    frame.push_back(mainCmd);
+    frame.push_back(subCmd);
+    frame.push_back(cmdType);
+    frame.insert(frame.end(), body.begin(), body.end());
+
+    const auto status = channel->send(frame);
+    if (!status.isOk()) {
+        LOG(ERROR) << mEpdgServiceName << ": send failed: " << status.getDescription();
+        std::lock_guard lock(mEpdgMutex);
+        if (mEpdgChannel == channel) {
+            mEpdgChannel.reset();
+        }
+    }
+}
+
+void RadioData::sendEpdgState(bool connected, uint8_t act, uint8_t pdnStatus) {
+    std::vector<uint8_t> netRegist(kSecIpcNetRegistBodySize, 0);
+    netRegist[0] = act;
+    netRegist[1] = 3;  // PS/EPDG domain
+    netRegist[2] = connected ? 2 : 1;
+    sendEpdgFrame(kSecIpcMainNet, kSecIpcSubNetRegist, kSecIpcTypeNoti, netRegist);
+
+    std::vector<uint8_t> epdgStatus(kSecIpcGprsEpdgStatusBodySize, 0);
+    epdgStatus[0] = 1;  // IMS CID
+    epdgStatus[1] = pdnStatus;
+    sendEpdgFrame(kSecIpcMainGprs, kSecIpcSubGprsEpdgStatus, kSecIpcTypeNoti, epdgStatus);
 }
 
 bool RadioData::onUnsolicited(int id, const void* data, size_t length, RadioIndicationType type) {
