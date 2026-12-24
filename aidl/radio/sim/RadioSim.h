@@ -12,7 +12,7 @@
 namespace aidl::android::hardware::radio::samsung {
 
 class RadioSim : public sim::BnRadioSim,
-                 public RadioService<sim::IRadioSimResponse, sim::IRadioSimIndication> {
+                 public RadioService<sim::IRadioSimResponse, sim::IRadioSimIndication, true> {
   public:
     explicit RadioSim(RadioSlot& slot);
 

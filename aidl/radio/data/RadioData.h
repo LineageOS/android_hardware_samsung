@@ -12,7 +12,7 @@
 namespace aidl::android::hardware::radio::samsung {
 
 class RadioData : public data::BnRadioData,
-                  public RadioService<data::IRadioDataResponse, data::IRadioDataIndication> {
+                  public RadioService<data::IRadioDataResponse, data::IRadioDataIndication, true> {
   public:
     explicit RadioData(RadioSlot& slot);
 

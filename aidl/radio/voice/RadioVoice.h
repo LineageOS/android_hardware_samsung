@@ -11,8 +11,9 @@
 
 namespace aidl::android::hardware::radio::samsung {
 
-class RadioVoice : public voice::BnRadioVoice,
-                   public RadioService<voice::IRadioVoiceResponse, voice::IRadioVoiceIndication> {
+class RadioVoice
+    : public voice::BnRadioVoice,
+      public RadioService<voice::IRadioVoiceResponse, voice::IRadioVoiceIndication, true> {
   public:
     explicit RadioVoice(RadioSlot& slot);
 

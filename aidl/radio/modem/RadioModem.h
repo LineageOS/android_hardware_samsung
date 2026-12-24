@@ -11,8 +11,9 @@
 
 namespace aidl::android::hardware::radio::samsung {
 
-class RadioModem : public modem::BnRadioModem,
-                   public RadioService<modem::IRadioModemResponse, modem::IRadioModemIndication> {
+class RadioModem
+    : public modem::BnRadioModem,
+      public RadioService<modem::IRadioModemResponse, modem::IRadioModemIndication, true> {
   public:
     explicit RadioModem(RadioSlot& slot);
 

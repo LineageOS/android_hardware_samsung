@@ -13,7 +13,7 @@ namespace aidl::android::hardware::radio::samsung {
 
 class RadioNetwork
     : public network::BnRadioNetwork,
-      public RadioService<network::IRadioNetworkResponse, network::IRadioNetworkIndication> {
+      public RadioService<network::IRadioNetworkResponse, network::IRadioNetworkIndication, true> {
   public:
     explicit RadioNetwork(RadioSlot& slot);
 

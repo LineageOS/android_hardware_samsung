@@ -15,7 +15,7 @@ namespace aidl::android::hardware::radio::samsung {
 
 class RadioMessaging : public messaging::BnRadioMessaging,
                        public RadioService<messaging::IRadioMessagingResponse,
-                                           messaging::IRadioMessagingIndication> {
+                                           messaging::IRadioMessagingIndication, true> {
   public:
     explicit RadioMessaging(RadioSlot& slot);
 

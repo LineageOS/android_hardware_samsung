@@ -19,8 +19,11 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
+
+#include "WakeLock.h"
 
 namespace aidl::android::hardware::radio::samsung {
 
@@ -64,7 +67,7 @@ inline ::ndk::ScopedAStatus ok() {
 
 using ResponseCallback = std::function<void(RIL_Errno error, const void* data, size_t length)>;
 
-template <typename Response, typename Indication>
+template <typename Response, typename Indication, bool kAckResponses = false>
 class RadioService {
   public:
     virtual ~RadioService() {
@@ -82,14 +85,29 @@ class RadioService {
         using type = T;
     };
 
-    template <typename... Params>
-    void sendResponse(::ndk::ScopedAStatus (Response::*method)(Params...),
-                      typename NonDeduced<Params>::type... args) {
-        if (const auto response = respond()) {
-            const auto status = (response.get()->*method)(std::forward<Params>(args)...);
+    template <typename First, typename... Rest>
+    void sendResponse(::ndk::ScopedAStatus (Response::*method)(First, Rest...),
+                      typename NonDeduced<First>::type first,
+                      typename NonDeduced<Rest>::type... rest) {
+        const auto response = respond();
+        if (!response) {
+            return;
+        }
+        if constexpr (kAckResponses && std::is_same_v<std::decay_t<First>, RadioResponseInfo>) {
+            auto info = first;
+            info.type = RadioResponseType::SOLICITED_ACK_EXP;
+            WakeLock::get().acquire();
+            const auto status = (response.get()->*method)(info, std::forward<Rest>(rest)...);
             if (!status.isOk()) {
+                WakeLock::get().release();
                 LOG(ERROR) << "Response callback failed: " << status.getDescription();
             }
+            return;
+        }
+        const auto status =
+                (response.get()->*method)(std::forward<First>(first), std::forward<Rest>(rest)...);
+        if (!status.isOk()) {
+            LOG(ERROR) << "Response callback failed: " << status.getDescription();
         }
     }
 
