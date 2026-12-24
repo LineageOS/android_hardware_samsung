@@ -61,7 +61,13 @@ Qos toQos(const SecQos& qos) {
     const data::QosBandwidth downlink = {qos.downlink.maxBitrateKbps,
                                          qos.downlink.guaranteedBitrateKbps};
     const data::QosBandwidth uplink = {qos.uplink.maxBitrateKbps, qos.uplink.guaranteedBitrateKbps};
-    // Anything but NR, even no QoS, is reported as EPS.
+    if (qos.type == SEC_QOS_TYPE_EPS) {
+        return Qos::make<Qos::eps>(data::EpsQos{
+                .qci = qos.qci,
+                .downlink = downlink,
+                .uplink = uplink,
+        });
+    }
     if (qos.type == SEC_QOS_TYPE_NR) {
         return Qos::make<Qos::nr>(data::NrQos{
                 .fiveQi = qos.qci,
@@ -69,13 +75,10 @@ Qos toQos(const SecQos& qos) {
                 .uplink = uplink,
                 .qfi = static_cast<int8_t>(qos.qfi),
                 .averagingWindowMs = static_cast<char16_t>(qos.averagingWindowMs),
+                .averagingWindowMillis = qos.averagingWindowMs,
         });
     }
-    return Qos::make<Qos::eps>(data::EpsQos{
-            .qci = qos.qci,
-            .downlink = downlink,
-            .uplink = uplink,
-    });
+    return Qos::make<Qos::noinit>(true);
 }
 
 std::vector<std::string> toAddresses(const char (&addresses)[kSecMaxQosFilterAddresses][256],

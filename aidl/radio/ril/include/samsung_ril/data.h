@@ -36,7 +36,7 @@ struct SecQos {
     SecQosBandwidth uplink;
     uint8_t qfi;
     uint8_t reserved;
-    int8_t averagingWindowMs;
+    uint16_t averagingWindowMs;
 };
 
 static_assert(offsetof(SecQos, downlink) == 0x8);
