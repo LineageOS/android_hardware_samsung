@@ -31,6 +31,7 @@ class HybridSlots {
 
     std::vector<config::SimSlotStatus> present(std::vector<config::SimSlotStatus> slots);
     std::vector<SecSlotMapping> toRil(const std::vector<config::SlotPortMapping>& mappings);
+    RIL_SOCKET_ID slotMappingSocket(const std::vector<SecSlotMapping>& mappings) const;
     int toFramework(int rilSlot);
     // libsec-ril's SIM low level control actions that connect the side the last mapping asked
     // for, on modems that report no slot status and reject slot mappings. Empty elsewhere.

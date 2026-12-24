@@ -156,6 +156,16 @@ std::vector<SecSlotMapping> HybridSlots::toRil(
     return ril;
 }
 
+RIL_SOCKET_ID HybridSlots::slotMappingSocket(const std::vector<SecSlotMapping>& mappings) const {
+    if (!enabled() || mappings.size() != 2 || mappings[0].physicalSlot != 0) {
+        return RIL_SOCKET_1;
+    }
+    const bool euiccActive = ::android::base::GetIntProperty("ril.simslottype1", 0) == 1 ||
+                             ::android::base::GetIntProperty("ril.simslottype2", 0) == 1;
+    const int target = euiccActive ? kRilHybridTray : kRilEuicc;
+    return mappings[1].physicalSlot == target ? RIL_SOCKET_2 : RIL_SOCKET_1;
+}
+
 int HybridSlots::toFramework(int rilSlot) {
     if (rilSlot != kRilHybridSlot || !enabled()) {
         return rilSlot;

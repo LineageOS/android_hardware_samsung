@@ -161,7 +161,9 @@ ScopedAStatus RadioConfig::setSimSlotsMapping(int32_t serial,
         pointers.push_back(&mapping);
     }
 
-    request(SEC_REQUEST_SET_LOGICAL_TO_PHYSICAL_SLOT_MAPPING, pointers.data(),
+    const RIL_SOCKET_ID socket = HybridSlots::get().slotMappingSocket(mappings);
+    RadioSlot::VendorRil::get().request(
+            socket, SEC_REQUEST_SET_LOGICAL_TO_PHYSICAL_SLOT_MAPPING, pointers.data(),
             pointers.size() * sizeof(SecSlotMapping*), [this, serial](auto e, auto, auto) {
                 const auto respondWith = [this, serial](RIL_Errno error) {
                     sendResponse(&config::IRadioConfigResponse::setSimSlotsMappingResponse,
