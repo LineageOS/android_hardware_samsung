@@ -1,0 +1,71 @@
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+module: "com.samsung.telephony.sysprop.VendorSemTelephonyVendorProps"
+owner: Vendor
+
+prop {
+    api_name: "build_characteristics"
+    type: String
+    scope: Public
+    access: Readonly
+    prop_name: "ro.vendor.build.characteristics"
+}
+
+prop {
+    api_name: "cp_debug_level"
+    type: String
+    scope: Public
+    access: Readonly
+    prop_name: "ro.vendor.boot.cp_debug_level"
+}
+
+prop {
+    api_name: "debug_level"
+    type: String
+    scope: Public
+    access: Readonly
+    prop_name: "ro.vendor.boot.debug_level"
+}
+
+prop {
+    api_name: "force_upload"
+    type: String
+    scope: Public
+    access: Readonly
+    prop_name: "ro.vendor.boot.force_upload"
+}
+
+prop {
+    api_name: "radio_default_network"
+    type: Integer
+    scope: Public
+    access: Writeonce
+    prop_name: "ro.vendor.radio.default_network"
+}
+
+prop {
+    api_name: "radio_default_network_by"
+    type: String
+    scope: Public
+    access: Writeonce
+    prop_name: "ro.vendor.radio.default_network_by"
+}
+
+prop {
+    api_name: "sec_radio_def_network"
+    type: String
+    scope: Public
+    access: Writeonce
+    prop_name: "ro.vendor.sec.radio.def_network"
+}
+
+prop {
+    api_name: "vendor_api_level"
+    type: Integer
+    scope: Public
+    access: Readonly
+    prop_name: "ro.vendor.api_level"
+}

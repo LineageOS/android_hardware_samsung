@@ -10,3 +10,14 @@ cc_library_shared {
     header_libs: ["libbase_headers"],
     shared_libs: ["liblog"],
 }
+
+cc_library_shared {
+    name: "libVendorSemTelephonyProps",
+    vendor: true,
+    srcs: [
+        "com/samsung/telephony/sysprop/VendorSemTelephonyProps.sysprop",
+        "com/samsung/telephony/sysprop/VendorSemTelephonyVendorProps.sysprop",
+    ],
+    header_libs: ["libbase_headers"],
+    shared_libs: ["liblog"],
+}

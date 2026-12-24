@@ -1,0 +1,743 @@
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+module: "com.samsung.telephony.sysprop.VendorSemTelephonyProps"
+owner: Platform
+
+prop {
+    api_name: "act_date"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.actdate"
+}
+
+prop {
+    api_name: "backoff_state"
+    type: Long
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.backoffstate"
+}
+
+prop {
+    api_name: "band_list"
+    type: StringList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.bandList"
+}
+
+prop {
+    api_name: "bravo"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.BRAVO"
+}
+
+prop {
+    api_name: "build_type"
+    type: String
+    scope: Public
+    access: Readonly
+    prop_name: "ro.build.type"
+}
+
+prop {
+    api_name: "call_end_cause_param"
+    type: IntegerList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.call_end_cause.param"
+}
+
+prop {
+    api_name: "carrier"
+    type: String
+    scope: Public
+    access: Readonly
+    prop_name: "ro.carrier"
+}
+
+prop {
+    api_name: "cdma_home_operator_alpha"
+    type: String
+    scope: Public
+    access: Writeonce
+    prop_name: "ro.cdma.home.operator.alpha"
+}
+
+prop {
+    api_name: "cs_svc"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.cs_svc"
+}
+
+prop {
+    api_name: "current_active_phone"
+    type: IntegerList
+    scope: Public
+    access: ReadWrite
+    prop_name: "gsm.current.phone-type"
+}
+
+prop {
+    api_name: "current_plmn"
+    type: StringList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.currentplmn"
+}
+
+prop {
+    api_name: "debug_cdma_support_type"
+    type: StringList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.debug.cdmasupporttype"
+}
+
+prop {
+    api_name: "def_network_after_check_tdscdma"
+    type: String
+    scope: Public
+    access: Writeonce
+    prop_name: "ro.ril.def_network_after_check_tdscdma"
+}
+
+prop {
+    api_name: "device_off_res"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.deviceOffRes"
+}
+
+prop {
+    api_name: "dump_time"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.dumptime"
+}
+
+prop {
+    api_name: "enabled_5g_rf"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.enabled_5g_rf"
+}
+
+prop {
+    api_name: "get_band"
+    type: IntegerList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.get_band"
+}
+
+prop {
+    api_name: "get_ca_comb"
+    type: IntegerList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.get_ca_comb"
+}
+
+prop {
+    api_name: "in_ecm_mode"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.vendor.inecmmode"
+}
+
+prop {
+    api_name: "ipc_log"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.radio.ipclog"
+}
+
+prop {
+    api_name: "is_cdma"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.iscdma"
+}
+
+prop {
+    api_name: "latest_modeltype"
+    type: IntegerList
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.radio.latest-modeltype"
+}
+
+prop {
+    api_name: "lima"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.LIMA"
+}
+
+prop {
+    api_name: "limited_lte_reject"
+    type: StringList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.data.limited_lte_reject"
+}
+
+prop {
+    api_name: "loopback_call_flag"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.LoopbackCallFlag"
+}
+
+prop {
+    api_name: "lte_band"
+    type: IntegerList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.lteband"
+}
+
+prop {
+    api_name: "lte_network_type"
+    type: StringList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.ltenetworktype"
+}
+
+prop {
+    api_name: "lte_scell_bands"
+    type: StringList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.ltescellbands"
+}
+
+prop {
+    api_name: "lte_voice_status"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.lte.voice.status"
+}
+
+prop {
+    api_name: "lte_voice_support"
+    type: IntegerList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.ims.ltevoicesupport"
+}
+
+prop {
+    api_name: "lte_vrte_ltd"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.radio.lte_vrte_ltd"
+}
+
+prop {
+    api_name: "main_stack"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.MainStack"
+}
+
+prop {
+    api_name: "max_ims_instance"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.radio.max_ims_instance"
+}
+
+prop {
+    api_name: "msim_submode"
+    type: StringList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.msim.submode"
+}
+
+prop {
+    api_name: "multi_sim_config"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.radio.multisim.config"
+}
+
+prop {
+    api_name: "multisim_standby_active"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.multisim.standby_active"
+}
+
+prop {
+    api_name: "network_manual_set_rat"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.network_manual_set.rat"
+}
+
+prop {
+    api_name: "network_reg_status"
+    type: StringList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.skt.network_regist_status"
+}
+
+prop {
+    api_name: "network_reject_cause"
+    type: StringList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.skt.network_regist"
+}
+
+prop {
+    api_name: "nitz_time"
+    type: Long
+    scope: Public
+    access: ReadWrite
+    prop_name: "gsm.nitz.time"
+}
+
+prop {
+    api_name: "nitz_time_elapsed_time"
+    type: Long
+    scope: Public
+    access: ReadWrite
+    prop_name: "gsm.nitz.time-elapsedtime"
+}
+
+prop {
+    api_name: "november"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.NOVEMBER"
+}
+
+prop {
+    api_name: "nr_network_type"
+    type: StringList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.nrnetworktype"
+}
+
+prop {
+    api_name: "omc_etc_path"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.sys.omc_etcpath"
+}
+
+prop {
+    api_name: "operator_alpha"
+    type: StringList
+    scope: Public
+    access: ReadWrite
+    prop_name: "gsm.operator.alpha"
+}
+
+prop {
+    api_name: "operator_default_network"
+    type: IntegerList
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.radio.def_network"
+}
+
+prop {
+    api_name: "operator_numeric"
+    type: StringList
+    scope: Public
+    access: ReadWrite
+    prop_name: "gsm.operator.numeric"
+}
+
+prop {
+    api_name: "override_ps_e911"
+    type: Boolean
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.radio.override_pse911"
+}
+
+prop {
+    api_name: "override_ps_voice"
+    type: Boolean
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.radio.override_psvoice"
+}
+
+prop {
+    api_name: "phone1_mapped_md"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.phone1.mapped.md"
+}
+
+prop {
+    api_name: "preconfig_reset"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.radio.preconfig_reset"
+}
+
+prop {
+    api_name: "radio_state"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.radiostate"
+}
+
+prop {
+    api_name: "read_done"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.read.done"
+}
+
+prop {
+    api_name: "reject_rat"
+    type: StringList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.reject.rat"
+}
+
+prop {
+    api_name: "rejected_plmn"
+    type: StringList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.rejectedPlmn"
+}
+
+prop {
+    api_name: "report_r_state"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.radio.report_rstate"
+}
+
+prop {
+    api_name: "ril_char"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.CHAR"
+}
+
+prop {
+    api_name: "ril_init_done"
+    type: IntegerList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.init_done"
+}
+
+prop {
+    api_name: "ril_preconfig"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.ril.preconfig"
+}
+
+prop {
+    api_name: "satellite_sweep_frequency"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.radio.sat.sweepfreq"
+}
+
+prop {
+    api_name: "shutdown_requested"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "sys.shutdown.requested"
+}
+
+prop {
+    api_name: "sib16_last_abs_time"
+    type: Long
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.sib16.last.absTime"
+}
+
+prop {
+    api_name: "sib16_last_dst"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.sib16.last.dst"
+}
+
+prop {
+    api_name: "sib16_last_elapsed_time"
+    type: Long
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.sib16.last.elapsedtime"
+}
+
+prop {
+    api_name: "sib16_last_timezone"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.sib16.last.timezone"
+}
+
+prop {
+    api_name: "sib16_support"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.radio.sib16_support"
+}
+
+prop {
+    api_name: "sierra"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.SIERRA"
+}
+
+prop {
+    api_name: "signal_param"
+    type: StringList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.signal.param"
+}
+
+prop {
+    api_name: "silent_reset"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.radio.silent-reset"
+}
+
+prop {
+    api_name: "sim_mobility"
+    type: BooleanList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.sim.mobility"
+}
+
+prop {
+    api_name: "ss_error_code"
+    type: StringList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.ss.errorcode"
+}
+
+prop {
+    api_name: "support_cdma"
+    type: String
+    scope: Public
+    access: Writeonce
+    prop_name: "ro.ril.support_cdma"
+}
+
+prop {
+    api_name: "support_dual_rat"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.radio.support.dualrat"
+}
+
+prop {
+    api_name: "support_expansion_emc"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.support.expansionemc"
+}
+
+prop {
+    api_name: "support_incremental_scan"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.support.incrementalscan"
+}
+
+prop {
+    api_name: "support_nr_mode_from_cp"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.ril.supportNrModefromCp"
+}
+
+prop {
+    api_name: "support_sa"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.supportSA"
+}
+
+prop {
+    api_name: "svdo"
+    type: String
+    scope: Public
+    access: Writeonce
+    prop_name: "ro.ril.svdo"
+}
+
+prop {
+    api_name: "svlte1x"
+    type: String
+    scope: Public
+    access: Writeonce
+    prop_name: "ro.ril.svlte1x"
+}
+
+prop {
+    api_name: "sys_locale"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.sys.locale"
+}
+
+prop {
+    api_name: "sys_timezone"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.sys.timezone"
+}
+
+prop {
+    api_name: "telephony_default_network_wrong"
+    type: String
+    scope: Public
+    access: Readonly
+    prop_name: "ro.boot.telephony.default_network_wrong"
+}
+
+prop {
+    api_name: "telephony_default_networkmode_automatic"
+    type: Boolean
+    scope: Public
+    access: Writeonce
+    prop_name: "ro.ril.telephony.default_networkmode_automatic"
+}
+
+prop {
+    api_name: "test_emer_num"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "persist.radio.test_emer_num"
+}
+
+prop {
+    api_name: "test_imsi"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.test.imsi"
+}
+
+prop {
+    api_name: "test_plmn"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.test.plmn"
+}
+
+prop {
+    api_name: "tiantong_backoff_state"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.tiantong.backoffstate"
+}
+
+prop {
+    api_name: "tiantong_modem_state"
+    type: String
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.tiantong.modem.state"
+}
+
+prop {
+    api_name: "tiantong_phone_id"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.tiantong.phone.id"
+}
+
+prop {
+    api_name: "twwan_911_timer"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.twwan911Timer"
+}
+
+prop {
+    api_name: "ussd_not_done"
+    type: Integer
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.ussd.notdone"
+}
+
+prop {
+    api_name: "volte_911call"
+    type: IntegerList
+    scope: Public
+    access: ReadWrite
+    prop_name: "ril.volte.911call"
+}
