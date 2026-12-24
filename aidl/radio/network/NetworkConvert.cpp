@@ -403,7 +403,7 @@ network::RegStateResult toDataRegState(const SecDataRegState& state) {
             .cellIdentity = toCellIdentity(state.cellIdentity),
             .registeredPlmn = fixedString(state.registeredPlmn),
     };
-    switch (static_cast<RadioTechnology>(state.dataRat)) {
+    switch (toRadioTechnology(state.dataRat)) {
         case RadioTechnology::LTE:
         case RadioTechnology::LTE_CA:
             result.accessTechnologySpecificInfo =
