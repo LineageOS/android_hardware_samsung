@@ -1,0 +1,22 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_shared {
+    name: "libfloatingfeature",
+    vendor: true,
+    export_include_dirs: ["include"],
+    srcs: [
+        "FloatingFeature_CIf.cpp",
+        "FloatingFeature.cpp",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    shared_libs: [
+        "libexpat",
+    ],
+}

@@ -1,0 +1,24 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_shared {
+    name: "libsecnativefeature",
+    vendor: true,
+    export_include_dirs: ["include"],
+    srcs: [
+        "SecNativeFeature_CIf.cpp",
+        "SecNativeFeature.cpp",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    shared_libs: [
+        "libcutils",
+        "libexpat",
+        "libz",
+    ],
+}
