@@ -65,7 +65,7 @@ int main() {
         slots.push_back(std::make_unique<RadioSlot>(static_cast<RIL_SOCKET_ID>(socket), config));
     }
 
-    const std::string libPath = "/vendor/lib64/libsec-ril-impl.so";
+    const std::string libPath = "/vendor/lib64/libsec-ril.so";
     if (!VendorRil::get().load(libPath, {"-s", std::to_string(simCount), "-c", "0"})) {
         LOG(FATAL) << "Failed to load " << libPath;
     }
