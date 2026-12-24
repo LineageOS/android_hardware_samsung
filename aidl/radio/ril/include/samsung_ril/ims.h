@@ -64,18 +64,27 @@ constexpr uint8_t kSecCallPrefRatLte = 0x20;
 
 // Samsung IPC 4.1 IIL channel (ISehRadioChannel/imsd{,2}) framing.
 constexpr uint8_t kSecIpcMainIil = 0x70;
+constexpr uint8_t kSecIpcMainGen = 0x80;
+constexpr uint8_t kSecIpcSubGenPhoneRes = 0x01;
 constexpr uint8_t kSecIpcSubIilRegistration = 0x01;
+constexpr uint8_t kSecIpcSubIilPreference = 0x06;
 constexpr uint8_t kSecIpcSubIilDeregistration = 0x0b;
+constexpr uint8_t kSecIpcSubIilSsacInfo = 0x0e;
 constexpr uint8_t kSecIpcSubIilConnected = 0x12;
+constexpr uint8_t kSecIpcSubIilChangePreferredNetworkType = 0x15;
+constexpr uint8_t kSecIpcTypeGet = 0x02;
+constexpr uint8_t kSecIpcTypeResp = 0x02;
 constexpr uint8_t kSecIpcTypeNoti = 0x03;
+constexpr uint16_t kSecIpcGenErrNone = 0x8000;
 
 constexpr size_t kSecIpcIilHeaderSize = 7;
 constexpr size_t kSecIpcIilDeregistrationSize = 8;
+constexpr size_t kSecIpcIilPreferenceBodySize = 14;
 constexpr size_t kSecIpcIilRegistrationSize = 0x113;
 
-// Wire regStatus values in IpcRxIilRegistration (libsec-ril subtracts 1).
-constexpr uint8_t kSecIilRegStatusNotRegistered = 1;
-constexpr uint8_t kSecIilRegStatusRegistered = 2;
+// Wire regStatus values in IpcRxIilRegistration (0 = not registered, 1 = registered).
+constexpr uint8_t kSecIilRegStatusNotRegistered = 0;
+constexpr uint8_t kSecIilRegStatusRegistered = 1;
 
 // Wire RAT values in IpcRxIilRegistration[0x112].
 constexpr uint8_t kSecIilWireRatUnknown = 0;

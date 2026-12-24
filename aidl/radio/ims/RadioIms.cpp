@@ -83,9 +83,19 @@ uint8_t callStatus(ims::ImsCall::CallState state) {
 }  // namespace
 
 RadioIms::RadioIms(RadioSlot& slot)
-    : mSlot(slot), mChannel(slot.socket(), [this](ims::ImsDeregistrationReason reason) {
-          onDeregistrationRequested(reason);
-      }) {}
+    : mSlot(slot),
+      mChannel(slot.socket(),
+               {
+                       .onConnected = [this] { onChannelConnected(); },
+                       .onDeregister =
+                               [this](ims::ImsDeregistrationReason reason) {
+                                   onDeregistrationRequested(reason);
+                               },
+                       .onChangePreferredNetworkType = [this] { onChangePreferredNetworkType(); },
+                       .onSsacInfo = [this](uint8_t vf, uint16_t vt, uint8_t vidf,
+                                            uint16_t vidt) { onSsacInfo(vf, vt, vidf, vidt); },
+                       .onGetPreference = [this] { sendPreference(true, 0); },
+               }) {}
 
 ScopedAStatus RadioIms::setResponseFunctions(
         const std::shared_ptr<ims::IRadioImsResponse>& response,
@@ -101,8 +111,21 @@ ScopedAStatus RadioIms::setResponseFunctions(
 
 void RadioIms::onClientDied() {
     LOG(WARNING) << mSlot.instance() << ": IRadioIms client died";
-    std::lock_guard lock(mTrafficMutex);
+    std::lock_guard lock(mStateMutex);
     mActiveTraffic.clear();
+    mPendingPrefNetChange = false;
+}
+
+void RadioIms::onChannelConnected() {
+    std::optional<ims::ImsRegistration> lastReg;
+    {
+        std::lock_guard lock(mStateMutex);
+        lastReg = mLastReg;
+    }
+    if (lastReg.has_value()) {
+        mChannel.sendRegistration(*lastReg);
+    }
+    sendPreference(false, 2 /* PREF_SETTING_CHANGED */);
 }
 
 void RadioIms::onDeregistrationRequested(ims::ImsDeregistrationReason reason) {
@@ -112,6 +135,65 @@ void RadioIms::onDeregistrationRequested(ims::ImsDeregistrationReason reason) {
             LOG(ERROR) << "triggerImsDeregistration failed: " << status.getDescription();
         }
     }
+}
+
+void RadioIms::onChangePreferredNetworkType() {
+    bool registered = false;
+    {
+        std::lock_guard lock(mStateMutex);
+        registered =
+                mLastReg.has_value() && mLastReg->regState == ims::ImsRegistrationState::REGISTERED;
+        if (registered) {
+            mPendingPrefNetChange = true;
+        }
+    }
+    if (registered) {
+        if (const auto indication = indicate()) {
+            const auto status = indication->triggerImsDeregistration(
+                    kUnsolicited,
+                    ims::ImsDeregistrationReason::REASON_ALLOWED_NETWORK_TYPES_CHANGED);
+            if (status.isOk()) {
+                return;
+            }
+            LOG(ERROR) << "triggerImsDeregistration failed: " << status.getDescription();
+        }
+        std::lock_guard lock(mStateMutex);
+        mPendingPrefNetChange = false;
+    }
+    mChannel.sendChangePreferredNetworkTypeDone();
+}
+
+void RadioIms::onSsacInfo(uint8_t voiceFactor, uint16_t voiceTimeSec, uint8_t videoFactor,
+                          uint16_t videoTimeSec) {
+    std::lock_guard lock(mStateMutex);
+    mSsac = {voiceFactor, voiceTimeSec, videoFactor, videoTimeSec};
+    LOG(DEBUG) << mSlot.instance() << ": SSAC voice=" << int(voiceFactor) << '/' << voiceTimeSec
+               << "s video=" << int(videoFactor) << '/' << videoTimeSec << 's';
+}
+
+void RadioIms::sendPreference(bool isResponse, uint8_t notiType) {
+    ImsPreference pref;
+    {
+        std::lock_guard lock(mStateMutex);
+        pref = mPreference;
+    }
+    const std::vector<uint8_t> body = {
+            pref.smsFormat,
+            pref.enableSmsOverIms,
+            pref.enableSmsWriteUicc,
+            pref.enableSmsFallback,
+            pref.eutranDomain,
+            pref.utranDomain,
+            pref.ssDomain,
+            pref.ussdDomain,
+            pref.eccPreference,
+            pref.ssCsfb,
+            pref.imsSupportType,
+            pref.supportSrvcc,
+            pref.supportVolteRoaming,
+            notiType,
+    };
+    mChannel.sendPreference(body, isResponse);
 }
 
 ScopedAStatus RadioIms::setSrvccCallInfo(int32_t serial,
@@ -156,7 +238,30 @@ ScopedAStatus RadioIms::updateImsRegistrationInfo(int32_t serial,
     LOG_CALL << ' ' << toString(imsRegistration.regState) << ' '
              << toString(imsRegistration.accessNetworkType) << " caps=0x" << std::hex
              << imsRegistration.capabilities << std::dec;
+
+    const bool registered = imsRegistration.regState == ims::ImsRegistrationState::REGISTERED;
+    bool completePrefNetChange = false;
+    {
+        std::lock_guard lock(mStateMutex);
+        mLastReg = imsRegistration;
+        mPreference.enableSmsOverIms =
+                (registered &&
+                 (imsRegistration.capabilities & ims::ImsRegistration::IMS_MMTEL_CAPABILITY_SMS))
+                        ? 1
+                        : 0;
+        if (!registered && mPendingPrefNetChange) {
+            mPendingPrefNetChange = false;
+            completePrefNetChange = true;
+        }
+    }
+
     mChannel.sendRegistration(imsRegistration);
+    if (registered) {
+        sendPreference(false, 3 /* PREF_REGISTRATION_DONE */);
+    } else if (completePrefNetChange) {
+        mChannel.sendChangePreferredNetworkTypeDone();
+    }
+
     sendResponse(&ims::IRadioImsResponse::updateImsRegistrationInfoResponse,
                  responseInfo(serial, RadioError::NONE));
     return ok();
@@ -169,9 +274,38 @@ ScopedAStatus RadioIms::startImsTraffic(int32_t serial, int32_t token,
     LOG_CALL << " token=" << token << ' ' << toString(imsTrafficType) << ' '
              << toString(accessNetworkType) << ' ' << toString(trafficDirection);
 
+    std::optional<ims::ConnectionFailureInfo> failure;
     {
-        std::lock_guard lock(mTrafficMutex);
-        mActiveTraffic[token] = {imsTrafficType, accessNetworkType, trafficDirection};
+        std::lock_guard lock(mStateMutex);
+        if (accessNetworkType != AccessNetwork::IWLAN &&
+            trafficDirection == ims::ImsCall::Direction::OUTGOING) {
+            if (imsTrafficType == ims::ImsTrafficType::VOICE && mSsac.voiceFactor == 0 &&
+                mSsac.voiceTimeSec > 0) {
+                failure = ims::ConnectionFailureInfo{
+                        .failureReason = ims::ConnectionFailureInfo::ConnectionFailureReason::
+                                REASON_ACCESS_DENIED,
+                        .causeCode = 0,
+                        .waitTimeMillis = mSsac.voiceTimeSec * 1000,
+                };
+            } else if (imsTrafficType == ims::ImsTrafficType::VIDEO && mSsac.videoFactor == 0 &&
+                       mSsac.videoTimeSec > 0) {
+                failure = ims::ConnectionFailureInfo{
+                        .failureReason = ims::ConnectionFailureInfo::ConnectionFailureReason::
+                                REASON_ACCESS_DENIED,
+                        .causeCode = 0,
+                        .waitTimeMillis = mSsac.videoTimeSec * 1000,
+                };
+            }
+        }
+        if (!failure.has_value()) {
+            mActiveTraffic[token] = {imsTrafficType, accessNetworkType, trafficDirection};
+        }
+    }
+
+    if (failure.has_value()) {
+        sendResponse(&ims::IRadioImsResponse::startImsTrafficResponse,
+                     responseInfo(serial, RadioError::NONE), failure);
+        return ok();
     }
 
     const uint8_t sysMode = qmiSysMode(accessNetworkType);
@@ -214,7 +348,7 @@ ScopedAStatus RadioIms::stopImsTraffic(int32_t serial, int32_t token) {
 
     std::optional<TrafficSession> session;
     {
-        std::lock_guard lock(mTrafficMutex);
+        std::lock_guard lock(mStateMutex);
         if (const auto it = mActiveTraffic.find(token); it != mActiveTraffic.end()) {
             session = it->second;
             mActiveTraffic.erase(it);
@@ -322,6 +456,36 @@ ScopedAStatus RadioIms::updateImsCallStatus(int32_t serial,
 ScopedAStatus RadioIms::updateAllowedServices(int32_t serial,
                                               const std::vector<ims::ImsService>& imsServices) {
     LOG_CALL << " count=" << imsServices.size();
+    bool allowCellular = false;
+    bool allowWifi = false;
+    bool allowRoaming = false;
+
+    for (const auto& service : imsServices) {
+        switch (service.serviceType) {
+            case ims::ImsServiceType::VOLTE:
+            case ims::ImsServiceType::VONR:
+                allowCellular = true;
+                if (service.roamingType == ims::ImsService::RoamingType::ANY) {
+                    allowRoaming = true;
+                }
+                break;
+            case ims::ImsServiceType::VOWIFI:
+                allowWifi = true;
+                break;
+            case ims::ImsServiceType::INVALID:
+                break;
+        }
+    }
+
+    {
+        std::lock_guard lock(mStateMutex);
+        mPreference.imsSupportType =
+                static_cast<uint8_t>((allowCellular ? 1 : 0) | (allowWifi ? 2 : 0));
+        mPreference.eutranDomain = allowCellular ? 3 : 1;
+        mPreference.supportVolteRoaming = allowRoaming ? 1 : 0;
+    }
+
+    sendPreference(false, 2 /* PREF_SETTING_CHANGED */);
     sendResponse(&ims::IRadioImsResponse::updateAllowedServicesResponse,
                  responseInfo(serial, RadioError::NONE));
     return ok();
