@@ -1,0 +1,28 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_shared {
+    name: "libsecaudioinfo",
+    vendor: true,
+    export_include_dirs: ["include"],
+    srcs: [
+        "SecAudioFeature.cpp",
+        "SecAudioInfo.cpp",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Wno-deprecated-copy",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libcutils",
+        "libfloatingfeature",
+        "liblog",
+        "libsecnativefeature",
+        "libutils",
+    ],
+}
