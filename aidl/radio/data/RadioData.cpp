@@ -400,6 +400,11 @@ bool RadioData::onUnsolicited(int id, const void* data, size_t length, RadioIndi
             return false;
         case SEC_UNSOL_UNTHROTTLE_APN:
             return indication->unthrottleApn(type, {}).isOk();
+        case SEC_UNSOL_SLICING_CONFIG_CHANGED:
+            if (const auto config = toSlicingConfig(data, length)) {
+                return indication->slicingConfigChanged(type, *config).isOk();
+            }
+            return false;
         default:
             LOG(DEBUG) << "Unhandled unsolicited " << id << " (" << length << " bytes)";
     }

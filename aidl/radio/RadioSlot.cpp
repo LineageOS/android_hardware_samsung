@@ -241,9 +241,13 @@ void RadioSlot::onUnsolicited(int id, const void* data, size_t length) {
             sent = mNetwork->onUnsolicited(unsol, data, length, type);
             break;
         case SEC_UNSOL_SIM:
-            // STK call setup arrives as a SIM indication but belongs to voice.
+            // STK call setup and slicing config arrive as SIM indications in libsec-ril.
             if (unsol == RIL_UNSOL_STK_CALL_SETUP) {
                 sent = mVoice->onUnsolicited(unsol, data, length, type);
+                break;
+            }
+            if (unsol == SEC_UNSOL_SLICING_CONFIG_CHANGED) {
+                sent = mData->onUnsolicited(unsol, data, length, type);
                 break;
             }
             sent = mSim->onUnsolicited(unsol, data, length, type);
