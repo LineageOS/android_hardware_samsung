@@ -189,10 +189,12 @@ data::SetupDataCallResult toSetupDataCallResult(const SecDataCallResponse& respo
             .defaultQos = toQos(response.defaultQos),
             .handoverFailureMode = static_cast<int8_t>(response.handoverFailureMode),
             .pduSessionId = response.pduSessionId,
-            .sliceInfo = toSliceInfo(response.sliceInfo),
             .trafficDescriptors = toTrafficDescriptors(response.trafficDescriptors,
                                                        response.trafficDescriptorsLength),
     };
+    if (response.sliceInfo.sliceServiceType != 0) {
+        result.sliceInfo = toSliceInfo(response.sliceInfo);
+    }
     for (const auto& address : splitList(response.addresses)) {
         result.addresses.push_back({
                 .address = address,
