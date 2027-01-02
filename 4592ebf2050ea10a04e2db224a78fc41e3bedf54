@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "87343a8b_fb5a9e1c",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 10
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 33569
+      },
+      "writtenOn": "2027-01-02T05:39:25Z",
+      "side": 1,
+      "message": "PS10 completely restructes the app. It adds support to disable Night Light and Extra Dimming during HBM sessions, improves the delay mechanisms and handles the layer differences between Qualcomm and Exynos HWC much better.",
+      "revId": "4592ebf2050ea10a04e2db224a78fc41e3bedf54",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
