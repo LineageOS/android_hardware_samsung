@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b2b73e2e_48874889",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 33569
+      },
+      "writtenOn": "2027-01-02T09:17:02Z",
+      "side": 1,
+      "message": "Waiting for Exynos reviews before pushing",
+      "revId": "e5605d48f3cb7be963a3e4434268f1052ad4dbfb",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
